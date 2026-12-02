@@ -1,0 +1,1003 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Régul'Loc</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calme, précis, outil de travail quotidien d'un gestionnaire de biens
+   IDEA: la carte postale — chaque locataire à réguler est une carte avec son timbre "exercice"
+   PICTURE: les cartes elles-mêmes, et la barre d'avancement par date de clôture
+   COLOUR and TYPE: pétrole #0E3A44 + jaune Gestimmloc #F2E040, fonds clairs ; Plus Jakarta Sans + Inter
+   LAYOUT: menu fixe à gauche, contenu jusqu'à 1180px, empilé sous 800px */
+:root{color-scheme:light dark;
+--bg:light-dark(#F3F5F6,#0E1417);--card:light-dark(#FFFFFF,#162024);--ink:light-dark(#15252B,#E4ECEE);--mut:light-dark(#51646B,#A3B5BB);--line:light-dark(#DFE5E8,#2A3A40);--soft:light-dark(#F6F8F9,#1B272C);
+--side:#0E3A44;--acc:light-dark(#0F6E7A,#5BBBC6);--accInk:light-dark(#FFFFFF,#052328);
+--okb:light-dark(#DDF2EC,#133A2F);--okf:light-dark(#0B5E50,#8BDEC7);--kob:light-dark(#FDE9E2,#40211A);--kof:light-dark(#A12E14,#F7AE99);
+--wab:light-dark(#FFF1DC,#3D2D12);--waf:light-dark(#7A4300,#F4C680);--inb:light-dark(#E8EEF9,#1C2744);--inf:light-dark(#2C4A8A,#B3C7F5);--yel:#F2E040}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:'Plus Jakarta Sans',Inter,sans-serif;margin:0;line-height:1.2;text-wrap:balance}
+h1{font-size:clamp(24px,3vw,30px);font-weight:700}h2{font-size:17px;font-weight:700}h3{font-size:16px;font-weight:700}
+p{margin:0}a{color:var(--acc)}
+:focus-visible{outline:3px solid #F2B84B;outline-offset:2px}
+.app{display:flex;flex-wrap:wrap;min-height:100vh}
+.side{flex:1 1 240px;background:var(--side);color:#E6F0F1;padding:20px 14px;display:flex;flex-direction:column;gap:22px}
+@media(min-width:900px){.side{position:sticky;top:0;height:100vh;overflow-y:auto;flex:0 0 252px}}
+.brand{display:flex;flex-direction:column;gap:12px}
+.logo{background:#fff;border-radius:12px;padding:10px 12px;display:flex;justify-content:center}.logo img{display:block;width:100%;max-width:200px;height:auto}
+.nm{padding:0 8px;display:flex;flex-direction:column}.nm b{font:800 19px 'Plus Jakarta Sans',Inter,sans-serif;color:#fff}.nm b span{color:var(--yel)}.nm small{font-size:12px;color:#A9C3C8}
+.nav{display:flex;flex-direction:column;gap:2px}
+.nav a{display:flex;align-items:center;gap:12px;min-height:44px;padding:0 12px;border-radius:10px;color:#C9DADD;text-decoration:none;font-weight:500;font-size:14px}
+.nav a:hover{background:#164956;color:#fff}.nav a[aria-current=page]{background:#1D5A68;color:#fff}
+.nav a span.t{flex:1}.bdg{min-width:22px;text-align:center;padding:1px 8px;border-radius:999px;background:#F2A65A;color:#3A2200;font-size:12px;font-weight:700}.bdg:empty{display:none}.bdg.b2{background:#2A6573;color:#fff}
+.camp{margin:0 4px;padding:14px;border-radius:12px;background:#134854;display:flex;flex-direction:column;gap:8px;font-size:12.5px;color:#A9C3C8}.camp b{color:#fff;font-size:14px}
+.bar{display:flex;height:10px;border-radius:5px;overflow:hidden;background:light-dark(#E3E8EA,#26343A)}.bar>i{display:block;height:100%}
+.camp .bar{background:#0B2E36;height:8px}
+.inst{margin-top:auto;display:flex;flex-direction:column;gap:8px}
+.inst .btn{background:var(--yel);color:#1B1B10;border:none}
+main{flex:999 1 560px;padding:28px clamp(16px,3vw,40px) 64px;outline:none}
+.wrap{max-width:1180px;margin:0 auto;display:flex;flex-direction:column;gap:20px}
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:14px}
+.head .sub{color:var(--mut);font-size:14px;margin-top:4px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+.card{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px 22px;display:flex;flex-direction:column;gap:14px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:16px}
+.cols{display:flex;flex-wrap:wrap;gap:16px;align-items:flex-start}.cols>.c3{flex:3 1 520px}.cols>.c2{flex:2 1 340px}
+.kpi .lab{display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--mut)}.kpi .num{font:700 clamp(28px,3vw,34px) 'Plus Jakarta Sans',Inter,sans-serif;font-variant-numeric:tabular-nums}
+.sw{width:10px;height:10px;border-radius:3px;flex:none;display:inline-block}
+.mut{color:var(--mut)}.sm{font-size:13px}.xs{font-size:12px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid light-dark(#C9D3D7,#3A4B52);background:var(--card);color:var(--ink);font:600 14px Inter,system-ui,sans-serif;cursor:pointer;text-decoration:none;white-space:nowrap}
+.btn:hover{border-color:var(--acc)}.btn.pri{background:var(--acc);border-color:var(--acc);color:var(--accInk)}.btn.sm{min-height:38px;padding:0 12px;font-size:13px}
+.btn.ghost{background:transparent;border-color:transparent}.btn.dang{color:var(--kof)}.btn[disabled]{opacity:.5;cursor:not-allowed}
+.ib{width:38px;height:38px;border-radius:8px;border:1px solid transparent;background:transparent;color:var(--mut);cursor:pointer;display:inline-grid;place-items:center}.ib:hover{background:var(--soft);color:var(--ink)}
+input,select,textarea{font:16px Inter,system-ui,sans-serif;color:var(--ink);background:var(--card);border:1px solid light-dark(#C9D3D7,#3A4B52);border-radius:10px;padding:0 12px;min-height:44px;width:100%}
+textarea{padding:10px 12px;min-height:90px;resize:vertical;line-height:1.5}
+input[type=checkbox]{width:20px;min-height:20px;height:20px;accent-color:var(--acc)}
+label.f{display:flex;flex-direction:column;gap:5px;font-size:13px;font-weight:600;color:var(--mut)}
+label.ck{display:flex;align-items:center;gap:10px;font-size:14px;min-height:36px}
+.fg{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:12px}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:600;line-height:1.4}
+.ok{background:var(--okb);color:var(--okf)}.ko{background:var(--kob);color:var(--kof)}.wa{background:var(--wab);color:var(--waf)}.in{background:var(--inb);color:var(--inf)}.ne{background:var(--soft);color:var(--mut)}
+.kotxt{color:var(--kof)}
+.alert{display:flex;flex-wrap:wrap;align-items:center;gap:14px;padding:16px 20px;border-radius:14px;background:var(--wab);color:var(--waf);border:1px solid light-dark(#F2C98A,#5C4320)}
+.alert.red{background:var(--kob);color:var(--kof);border-color:light-dark(#F3C2B3,#5E2E22)}
+.alert .tx{flex:1 1 320px}.alert b{display:block;font-size:15px}
+.note{padding:12px 16px;border-radius:12px;background:light-dark(#E8F1F3,#16303A);color:light-dark(#1F4650,#BFDDE3);font-size:13.5px}
+.chips{display:flex;flex-wrap:wrap;gap:8px}
+.chip{min-height:42px;padding:0 14px;border-radius:999px;border:1px solid light-dark(#C9D3D7,#3A4B52);background:var(--card);color:var(--ink);font:600 14px Inter,sans-serif;cursor:pointer;display:inline-flex;align-items:center;gap:8px}
+.chip[aria-pressed=true]{background:var(--side);border-color:var(--side);color:#fff}.chip i{font-style:normal;font-size:12px;padding:0 7px;border-radius:999px;background:var(--soft);color:var(--mut)}.chip[aria-pressed=true] i{background:#2A6573;color:#fff}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,540px),1fr));gap:18px}
+.pc{background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:0 1px 2px rgba(16,40,48,.06);display:flex;flex-wrap:wrap;overflow:hidden}
+.pc .l{flex:1 1 270px;padding:18px 20px;display:flex;flex-direction:column;gap:10px}
+.pc .r{flex:1 1 230px;padding:18px 20px;border-left:2px dashed var(--line);background:var(--soft);display:flex;flex-direction:column;gap:12px}
+.who{display:flex;gap:12px;align-items:center}.av{width:44px;height:44px;flex:none;border-radius:50%;background:light-dark(#E3EEF0,#20363D);color:light-dark(#0E3A44,#CFE6EA);display:grid;place-items:center;font-weight:700}
+.addr{font-size:13.5px;line-height:1.5}
+.foot{margin-top:auto;display:flex;flex-direction:column;gap:10px}
+.rt{display:flex;justify-content:space-between;align-items:flex-start;gap:10px}
+.stamp{flex:none;width:92px;padding:6px 4px;border:2px dashed #7FA3AA;border-radius:4px;background:light-dark(#EEF6F7,#12303A);color:light-dark(#0E3A44,#CFE6EA);text-align:center;transform:rotate(3deg);display:flex;flex-direction:column;line-height:1.25}
+.stamp small{font-size:9.5px;font-weight:700;letter-spacing:.06em}.stamp b{font:800 16px 'Plus Jakarta Sans',Inter,sans-serif}
+.cap{font-size:12px;font-weight:700;color:var(--mut);margin-bottom:2px}
+.doc{display:flex;gap:10px;align-items:flex-start;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}.doc:last-child{border-bottom:none}
+.doc small{display:block;font-size:12px}
+.dot{flex:none;width:22px;height:22px;border-radius:50%;display:grid;place-items:center;margin-top:1px}
+.tbl{overflow-x:auto}table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;font-weight:600;color:var(--mut);padding:10px 12px;border-bottom:1px solid var(--line);white-space:nowrap}
+td{padding:11px 12px;border-bottom:1px solid var(--line);vertical-align:top}tr:last-child td{border-bottom:none}
+td.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}.nw{white-space:nowrap}
+.lst{display:flex;flex-direction:column;gap:8px}
+.it{display:flex;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--soft);border:none;color:var(--ink);font:inherit;text-align:left;cursor:pointer;width:100%}
+.it:hover{outline:1px solid var(--acc)}.it .grow{flex:1;display:flex;flex-direction:column}
+.empty{padding:36px 20px;text-align:center;color:var(--mut);background:var(--card);border:1px dashed var(--line);border-radius:14px}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:14px}
+.step{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:20px;display:flex;flex-direction:column;gap:10px}
+.step .n{width:34px;height:34px;border-radius:50%;background:var(--side);color:var(--yel);display:grid;place-items:center;font-weight:800}
+.imm{display:flex;flex-direction:column;gap:12px}
+.exo{display:flex;flex-wrap:wrap;gap:10px 16px;align-items:center;padding:12px 14px;border-radius:12px;background:var(--soft)}
+.exo .ag{display:flex;align-items:center;gap:8px;font-size:13px;color:var(--mut)}.exo .ag input{width:170px}
+.modal{position:fixed;inset:0;z-index:50;display:grid;place-items:center;padding:16px}.modal[hidden]{display:none}
+.scrim{position:absolute;inset:0;background:rgba(8,22,27,.5)}
+.dlg{position:relative;background:var(--card);border-radius:16px;width:min(580px,100%);max-height:calc(100vh - 32px);overflow:auto;padding:24px;box-shadow:0 24px 70px rgba(0,0,0,.3);display:flex;flex-direction:column;gap:16px}
+.dlg.wide{width:min(1000px,100%)}
+.dlg .x{position:absolute;top:12px;right:12px}
+.acts{display:flex;flex-wrap:wrap;gap:8px}
+.drow{display:flex;flex-wrap:wrap;gap:10px 14px;align-items:center;justify-content:space-between;padding:12px 0;border-bottom:1px solid var(--line)}
+.drow .dl{flex:1 1 260px;display:flex;gap:10px;align-items:flex-start}.drow .dc{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.drow .dc input[type=date]{width:160px}.drow .dc select{width:170px}
+.tl{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:10px;font-size:13.5px}.tl li{display:flex;gap:10px}.tl .d{flex:none;width:90px;color:var(--mut);font-variant-numeric:tabular-nums}
+pre.mail{white-space:pre-wrap;font:14px/1.55 Inter,sans-serif;background:var(--soft);border-radius:10px;padding:14px;margin:0;max-height:320px;overflow:auto}
+dl.mh{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-size:14px}dl.mh dt{color:var(--mut)}dl.mh dd{margin:0;font-weight:600;overflow-wrap:anywhere}
+.seg{display:inline-flex;padding:4px;border-radius:12px;background:light-dark(#E3E8EA,#22313A);gap:4px}.seg button{min-height:38px;padding:0 14px;border-radius:9px;border:none;background:transparent;color:var(--mut);font:600 14px Inter,sans-serif;cursor:pointer}.seg button[aria-pressed=true]{background:var(--card);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.prog{height:8px;border-radius:4px;background:var(--soft);overflow:hidden}.prog i{display:block;height:100%;background:var(--acc);width:0}
+.toast{position:fixed;left:50%;bottom:22px;transform:translate(-50%,12px);opacity:0;pointer-events:none;z-index:60;max-width:min(560px,calc(100vw - 32px));padding:12px 18px;border-radius:12px;background:#0E3A44;color:#fff;font-size:14px;box-shadow:0 10px 30px rgba(0,0,0,.25);transition:opacity .25s,transform .25s}
+.toast.show{opacity:1;transform:translate(-50%,0)}.toast.bad{background:#8A2A15}
+@media (prefers-reduced-motion:reduce){.toast{transition:none}}
+fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;display:flex;flex-direction:column;gap:6px}legend{font-weight:600;font-size:13px;padding:0 6px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+</style>
+<script src="shim.js"></script>
+</head>
+<body>
+<div class="app">
+<aside class="side" aria-label="Menu principal">
+<div class="brand">
+<div class="logo"><img src="/_blob/429e2ad158ecdf16aeeb985b7fe2025d" alt="Gestimmloc, agence membre FNAIM"></div>
+<div class="nm"><b>Régul'<span>Loc</span></b><small>Régularisation des charges</small></div>
+</div>
+<nav class="nav" aria-label="Sections">
+<a href="#tableau" data-nav="tableau"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="t">Tableau de bord</span></a>
+<a href="#cartes" data-nav="cartes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 8v8M15 9h3.5M15 12.5h3.5M5.5 9H9"/></svg><span class="t">Cartes locataires</span><span class="bdg" id="b-cartes"></span></a>
+<a href="#immeubles" data-nav="immeubles"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1.5M13.5 7H15M9 11h1.5M13.5 11H15M9 15h1.5M13.5 15H15"/></svg><span class="t">Immeubles &amp; exercices</span></a>
+<a href="#lots" data-nav="lots"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span class="t">Lots &amp; locataires</span></a>
+<a href="#proprietaires" data-nav="proprietaires"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg><span class="t">Propriétaires</span></a>
+<a href="#relances" data-nav="relances"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg><span class="t">Relances</span><span class="bdg b2" id="b-rel"></span></a>
+<a href="#parametres" data-nav="parametres"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="t">Paramètres</span></a>
+</nav>
+<div class="camp" id="camp" hidden></div>
+<div class="inst" id="inst"></div>
+</aside>
+<main id="main" tabindex="-1"><div class="wrap"><p class="mut">Chargement de Régul'Loc…</p></div></main>
+</div>
+<div id="modal" class="modal" hidden></div>
+<div id="toast" class="toast" role="status" aria-live="polite"></div>
+<script>
+{
+const $ = (s, r = document) => r.querySelector(s);
+const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const uid = () => Date.now().toString(36) + Math.random().toString(36).slice(2, 7);
+const pad = n => String(n).padStart(2, '0');
+
+/* ---------- dates ---------- */
+const iso = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+const TODAY = () => iso(new Date());
+const pd = s => { const [y, m, d] = s.split('-').map(Number); return new Date(y, m - 1, d); };
+const addDays = (s, n) => { const d = pd(s); d.setDate(d.getDate() + n); return iso(d); };
+const diff = (a, b) => Math.round((pd(b) - pd(a)) / 86400000);
+const fr = s => s ? s.split('-').reverse().join('/') : '';
+const frs = s => s ? s.slice(8, 10) + '/' + s.slice(5, 7) : '';
+const workday = s => { const d = pd(s); while (d.getDay() === 0 || d.getDay() === 6) d.setDate(d.getDate() + 1); return iso(d); };
+const endOn = (y, mmdd) => { let [m, d] = mmdd.split('-').map(Number); const last = new Date(y, m, 0).getDate(); if (d > last) d = last; return `${y}-${pad(m)}-${pad(d)}`; };
+const lastClosed = (cl, t) => { const y = +t.slice(0, 4); let e = endOn(y, cl); if (e >= t) e = endOn(y - 1, cl); return e; };
+const prevEnd = (e, cl) => endOn(+e.slice(0, 4) - 1, cl);
+const startOf = (e, cl) => addDays(prevEnd(e, cl), 1);
+const nextEnd = (cl, t) => { const y = +t.slice(0, 4); let e = endOn(y, cl); if (e < t) e = endOn(y + 1, cl); return e; };
+const deadlineOf = debut => `${+debut.slice(0, 4) + 1}-12-31`;
+const yearsLabel = (a, b) => a.slice(0, 4) === b.slice(0, 4) ? a.slice(0, 4) : `${a.slice(0, 4)}-${b.slice(2, 4)}`;
+const parseDate = s => { s = String(s || '').trim(); let m; if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`; if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}`; } return ''; };
+const trackedEnds = (imm, t) => { const last = lastClosed(imm.cloture, t); const from = imm.suiviDepuis && imm.suiviDepuis <= last ? imm.suiviDepuis : last; const out = []; let e = last; while (e >= from && out.length < 4) { out.push(e); e = prevEnd(e, imm.cloture); } return out.reverse(); };
+
+/* ---------- constantes ---------- */
+const TYPES = { copro: 'Copropriété', mono: 'Monopropriété', maison: 'Maison individuelle' };
+const DEF_DOCS = {
+  copro: [{ k: 'decompte', l: 'Décompte de charges du syndic' }, { k: 'tf' }],
+  mono: [{ k: 'factures', l: 'Factures des charges récupérables (eau, électricité des communs, entretien…)' }, { k: 'tf' }],
+  maison: [{ k: 'tf' }]
+};
+const CLOTURES = [['12-31', '31/12'], ['03-31', '31/03'], ['06-30', '30/06'], ['09-30', '30/09']];
+const SOURCES = ['Propriétaire', 'Extranet syndic', 'Syndic', 'Autre'];
+const DEF = {
+  agence: 'Gestimmloc', signature: "L'équipe Gestimmloc", mode: 'auto', delai: 10, offsets: [0, 10, 20, 30], echeanceJours: 31, pauseAppel: 7,
+  sujet: 'Documents pour la régularisation des charges — [LOTS]',
+  corps: "Bonjour [PROPRIETAIRE],\n\nPour réaliser la régularisation annuelle des charges de votre locataire, il nous manque encore les documents suivants :\n\n[LISTE]\n\nVous pouvez nous les envoyer simplement en réponse à cet email.\n\n[ETAPE]\n\nMerci par avance,\n\n[SIGNATURE]",
+  phraseRelance: 'Sans ces documents, nous ne pouvons pas régulariser les charges de votre locataire.',
+  phraseEcheance: 'Important : la régularisation doit être faite avant le [ECHEANCE]. Au-delà, le locataire pourra demander à payer le rappel de charges en 12 mensualités.'
+};
+const tfLabel = (a, b) => a.slice(0, 4) === b.slice(0, 4) ? `Avis de taxe foncière ${a.slice(0, 4)} (TEOM)` : `Avis de taxe foncière ${a.slice(0, 4)} + ${b.slice(0, 4)} (TEOM)`;
+const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) | 0; return 'c' + (h >>> 0).toString(36); };
+const PRESETS = [{ k: 'decompte', l: 'Décompte de charges du syndic' }, { k: 'tf' }, { k: 'eau', l: "Facture ou relevé d'eau" }, { k: 'chauffage', l: 'Relevé de chauffage' }, { k: 'factures', l: 'Factures des charges récupérables (électricité des communs, entretien…)' }];
+const docLabel = t => t.k === 'tf' ? 'Avis de taxe foncière (TEOM)' : t.l;
+const immDocs = imm => imm.docs && imm.docs.length ? imm.docs : (DEF_DOCS[imm.type] || DEF_DOCS.copro);
+const docsFrom = (imm, a, b, lot) => { const off = (lot && lot.docsOff) || []; const out = immDocs(imm).filter(t => !off.includes(t.k)).map(t => t.k === 'tf' ? { id: 'tf', label: tfLabel(a, b), statut: 'manquant' } : { id: t.k, label: t.l, statut: 'manquant' }); for (const l of (lot && lot.docsPlus) || []) out.push({ id: hash(l), label: l, statut: 'manquant' }); return out; };
+const docsText = list => list.map(t => t.k === 'tf' ? 'Avis de taxe foncière (TEOM)' : t.l).join('\n');
+const parseDocs = txt => { const out = []; let tf = false; for (const raw of String(txt || '').split('\n')) { const l = raw.trim(); if (!l) continue; if (!tf && /taxe fonci|teom/i.test(l)) { tf = true; out.push({ k: 'tf' }); } else out.push({ k: hash(l), l }); } return out; };
+const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
+
+/* ---------- état ---------- */
+const S = {
+  view: 'tableau', db: null, mcp: null, assets: null, dl: null, desk: null, installState: 'unavailable', inApp: false, gmail: 'inconnu',
+  boot: true, err: null, slow: false, got: {}, conf: {},
+  settings: { ...DEF }, imm: new Map(), prop: new Map(), baux: new Map(), dos: new Map(),
+  f: { st: 'actifs', fin: '', imm: '', q: '', lq: '', limm: '', pq: '' },
+  modal: null, dk: null, ret: null, pend: null, csv: null, holder: uid(), autoBusy: false
+};
+const KEYS = ['settings', 'immeubles', 'proprietaires', 'baux', 'dossiers'];
+
+/* ---------- calculs ---------- */
+const seqOf = rel => rel.filter(r => r.type === 'seq');
+const lastSendOf = rel => rel.filter(r => r.type !== 'appel').map(r => r.date).sort().pop() || '';
+function nextRelance(v, t) {
+  const s = S.settings, offs = s.offsets, rel = v.relances, seq = seqOf(rel), n = seq.length;
+  const lastSend = lastSendOf(rel), appel = rel.filter(r => r.type === 'appel').map(r => r.date).sort().pop();
+  const fix = d => { if (lastSend && d <= lastSend) d = addDays(lastSend, 1); if (appel) { const p = addDays(appel, s.pauseAppel); if (d < p) d = p; } return workday(d); };
+  let cs = null, ce = null;
+  if (n < offs.length) { let d = addDays(v.j0, offs[n]); if (n > 0) { const d2 = addDays(seq[n - 1].date, offs[n] - offs[n - 1]); if (d2 > d) d = d2; } cs = { date: fix(d), type: 'seq', step: n }; }
+  if (n > 0 && s.echeanceJours > 0 && !rel.some(r => r.type === 'echeance')) ce = { date: fix(addDays(v.deadline, -s.echeanceJours)), type: 'echeance' };
+  v.dueSeq = !!(cs && cs.date <= t); v.dueEch = !!(ce && ce.date <= t);
+  if (!cs && !ce) return null;
+  if (cs && ce) return ce.date < cs.date ? ce : cs;
+  return cs || ce;
+}
+const stepLabel = nx => !nx ? '' : nx.type === 'echeance' ? 'Relance échéance' : nx.step === 0 ? 'Demande initiale' : `Relance ${nx.step}` + (nx.step === S.settings.offsets.length - 1 ? ' + appel conseillé' : '');
+const relLabel = r => r.type === 'appel' ? 'Appel noté' : r.type === 'echeance' ? 'Relance échéance' : r.type === 'manuel' ? 'Relance manuelle' : r.step === 0 ? 'Demande initiale' : `Relance ${r.step}`;
+
+function makeView(imm, lot, fin, debut, t) {
+  const key = `${lot.id}__${fin}`, rec = S.dos.get(key), prop = S.prop.get(lot.proprietaireId) || null;
+  const docs = rec && rec.docs ? rec.docs : docsFrom(imm, debut, fin, lot);
+  const ag = (imm.ag || {})[fin] || '';
+  const v = { key, imm, lot, prop, fin, debut, ag, rec, docs, relances: rec && rec.relances ? rec.relances : [], regul: rec && rec.regularise || null, suspendu: !!(rec && rec.suspendu), deadline: deadlineOf(debut), next: null, dueSeq: false, dueEch: false };
+  v.missing = docs.filter(d => d.statut !== 'recu');
+  v.status = v.regul ? 'regul' : !v.missing.length ? 'pret' : imm.type === 'copro' && (!ag || ag > t) ? 'ag' : 'manquant';
+  if (v.status === 'manquant') { v.j0 = workday(addDays(imm.type === 'copro' ? ag : fin, S.settings.delai)); if (!v.suspendu) v.next = nextRelance(v, t); }
+  const f = [], dl = diff(t, v.deadline);
+  if (v.status !== 'regul' && dl <= 90) f.push(dl < 0 ? [`Échéance du ${fr(v.deadline)} dépassée`, 'ko'] : [`Échéance ${fr(v.deadline)} · J-${dl}`, 'wa']);
+  if (v.status === 'ag') f.push([ag ? `AG prévue le ${fr(ag)}` : "Date d'AG à renseigner", 'in']);
+  if (lot.entree && lot.entree > debut) f.push([`Entré le ${fr(lot.entree)} · prorata`, 'in']);
+  if (lot.sortie && lot.sortie <= fin) f.push([`Sorti le ${fr(lot.sortie)}` + (lot.sortie < fin ? ' · prorata' : '') + (lot.adresse2 ? ' · nouvelle adresse connue' : ''), 'in']);
+  if (v.status === 'manquant' && !(prop && prop.email)) f.push(['Email du propriétaire manquant', 'ko']);
+  if (v.status === 'manquant' && seqOf(v.relances).length >= S.settings.offsets.length) f.push(['Toutes les relances envoyées · appel conseillé', 'wa']);
+  if (v.suspendu && v.status === 'manquant') f.push(['Relances suspendues', 'ne']);
+  v.flags = f;
+  return v;
+}
+let CACHE = null;
+function views() {
+  if (CACHE) return CACHE;
+  const t = TODAY(), out = [];
+  for (const imm of S.imm.values()) {
+    if (!imm.cloture) continue;
+    for (const fin of trackedEnds(imm, t)) {
+      const debut = startOf(fin, imm.cloture);
+      for (const lot of S.baux.values()) {
+        if (lot.immeubleId !== imm.id || !lot.locataire) continue;
+        if (lot.entree && lot.entree > fin) continue;
+        if (lot.sortie && lot.sortie < debut) continue;
+        out.push(makeView(imm, lot, fin, debut, t));
+      }
+    }
+  }
+  return (CACHE = out);
+}
+const viewByKey = k => views().find(v => v.key === k);
+function groups(V, horizon) {
+  const t = TODAY(), lim = addDays(t, horizon), m = new Map();
+  for (const v of V) {
+    if (!v.next || v.next.date > lim) continue;
+    const k = v.prop ? v.prop.id : 'x' + v.key;
+    if (!m.has(k)) m.set(k, { prop: v.prop, items: [], date: v.next.date });
+    const g = m.get(k); g.items.push(v); if (v.next.date < g.date) g.date = v.next.date;
+  }
+  return [...m.values()].sort((a, b) => a.date.localeCompare(b.date) || (a.prop?.nom || '').localeCompare(b.prop?.nom || ''));
+}
+function footer(v) {
+  if (v.status === 'regul') return `Régularisé le ${fr(v.regul.date)}`;
+  if (v.status === 'pret') { const d = v.docs.map(x => x.date || '').sort().pop(); return d ? `Dossier complet depuis le ${fr(d)}` : 'Dossier complet'; }
+  if (v.status === 'ag') return "En attente de l'AG ou des comptes du syndic";
+  const last = v.relances.filter(r => r.type !== 'appel').slice(-1)[0];
+  let s = last ? `${relLabel(last)} envoyée le ${fr(last.date)}` : 'Aucune demande envoyée';
+  if (v.suspendu) return s + ' · relances suspendues';
+  if (v.next) s += ` · ${last ? 'prochaine' : 'demande prévue'} le ${fr(v.next.date)}`;
+  return s;
+}
+
+/* ---------- écriture ---------- */
+const wq = new Map();
+function writeErr(e) {
+  const c = e && e.code;
+  toast(c === 'quota_exceeded' ? "Espace de stockage plein : supprimez d'anciennes données." : c === 'invalid_argument' ? "Enregistrement refusé : vos droits sur cette app ne permettent pas de modifier ces données." : "Enregistrement impossible pour l'instant. Vérifiez votre connexion puis réessayez.", 'ko');
+}
+function queue(path, fn) { const p = (wq.get(path) || Promise.resolve()).then(fn).then(() => true, e => { writeErr(e); return false; }); wq.set(path, p); return p; }
+const put = (path, data) => { const body = { ...data }; delete body.id; return queue(path, () => S.db.doc(path).set(body)); };
+const del = path => queue(path, () => S.db.doc(path).delete());
+const clone = o => JSON.parse(JSON.stringify(o));
+function saveColl(coll, map, obj) { map.set(obj.id, obj); refresh(); return put(`${coll}/${obj.id}`, obj); }
+function removeColl(coll, map, id) { map.delete(id); refresh(); return del(`${coll}/${id}`); }
+function saveDos(v, patch) {
+  const base = v.rec ? clone(v.rec) : { lotId: v.lot.id, immeubleId: v.imm.id, fin: v.fin, debut: v.debut, docs: clone(v.docs), relances: [], notes: '', createdAt: TODAY() };
+  delete base.id;
+  const rec = { ...base, ...patch, updatedAt: new Date().toISOString() };
+  S.dos.set(v.key, { ...rec, id: v.key }); refresh();
+  return put('dossiers/' + v.key, rec);
+}
+function saveSettings(patch) { const s = { ...S.settings, ...patch }; S.settings = s; refresh(); const body = { ...s }; return put('settings/main', body); }
+
+/* ---------- rendu ---------- */
+const pill = (t, c) => `<span class="pill ${c}">${esc(t)}</span>`;
+function statPill(v) {
+  if (v.status === 'manquant') return pill(v.missing.length === 1 ? '1 document à demander' : `${v.missing.length} documents à demander`, 'ko');
+  return pill({ pret: 'Prêt à réguler', ag: "En attente de l'AG", regul: 'Régularisé' }[v.status], { pret: 'ok', ag: 'in', regul: 'ne' }[v.status]);
+}
+const IC = {
+  ok: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Reçu"><path d="M20 6 9 17l-5-5"/></svg>',
+  ko: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" role="img" aria-label="À demander"><path d="M12 6v7M12 18h.01"/></svg>',
+  clock: '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" style="flex:none;vertical-align:-2px"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>',
+  warn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
+  edit: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+  del: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
+};
+const dot = d => d.statut === 'recu' ? `<span class="dot ok">${IC.ok}</span>` : `<span class="dot ko">${IC.ko}</span>`;
+const docNote = d => d.statut === 'recu' ? `Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : 'À demander';
+const sw = c => `<span class="sw" style="background:${c}"></span>`;
+const COL = { regul: '#0F6E7A', pret: '#5FB8A8', manq: '#F0A04B', ag: '#9CC3E6' };
+
+let raf = 0;
+function refresh() { CACHE = null; if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
+function draw() {
+  drawSide();
+  const main = $('#main'), ae = document.activeElement, fid = ae && ae.id && main.contains(ae) ? ae.id : null;
+  let s0 = null, s1 = null; try { s0 = ae.selectionStart; s1 = ae.selectionEnd; } catch (e) { }
+  main.innerHTML = `<div class="wrap">${body()}</div>`;
+  if (fid) { const el = document.getElementById(fid); if (el) { el.focus(); try { if (s0 != null) el.setSelectionRange(s0, s1); } catch (e) { } } }
+  if (S.modal === 'dossier') { const a = document.activeElement; if (!($('#modal').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) drawDossier(); }
+}
+function body() {
+  if (S.err === 'nodb') return `<div class="card"><h1>Régul'Loc</h1><p>L'enregistrement de vos données n'est pas disponible ici. Ouvrez l'app depuis Claude, connecté avec votre compte, ou depuis l'application installée sur votre ordinateur.</p></div>`;
+  if (S.err) return `<div class="card"><h1>Données inaccessibles</h1><p>Vos données ne peuvent pas être lues pour l'instant (${esc(S.err)}). Rouvrez l'app dans quelques minutes.</p></div>`;
+  if (S.boot || KEYS.some(k => !S.got[k])) return `<p class="mut">${S.slow ? "Vos données mettent du temps à arriver. Vérifiez votre connexion internet." : 'Chargement de vos données…'}</p>`;
+  return ({ tableau: vTableau, cartes: vCartes, immeubles: vImmeubles, lots: vLots, proprietaires: vProps, relances: vRelances, parametres: vParams }[S.view] || vTableau)();
+}
+function drawSide() {
+  document.querySelectorAll('.nav a').forEach(a => { if (a.dataset.nav === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  const ready = !S.boot && KEYS.every(k => S.got[k]);
+  const V = ready ? views() : [];
+  const act = V.filter(v => v.status === 'pret' || v.status === 'manquant');
+  $('#b-cartes').textContent = act.length || '';
+  $('#b-rel').textContent = ready ? (groups(V, 0).length || '') : '';
+  const camp = $('#camp');
+  if (V.length) {
+    const r = V.filter(v => v.status === 'regul').length, p = V.filter(v => v.status === 'pret').length, m = V.length - r - p;
+    camp.hidden = false;
+    camp.innerHTML = `<span>Exercices suivis</span><b>${r} / ${V.length} régularisés</b><div class="bar"><i style="width:${(r / V.length * 100).toFixed(1)}%;background:#5FB8A8"></i></div><span>${p} prêts · ${m} en attente</span>`;
+  } else camp.hidden = true;
+  const inst = $('#inst');
+  inst.innerHTML = S.inApp ? '' : S.installState === 'available' ? `<button class="btn" data-act="install">Installer sur mon ordinateur</button>` : S.installState === 'installed' && S.desk && S.desk.install.open ? `<button class="btn" data-act="open-app">Ouvrir l'app installée</button>` : '';
+}
+
+/* ---------- vue : tableau de bord ---------- */
+function vTableau() {
+  if (!S.baux.size) { const d1 = S.imm.size, d2 = S.prop.size, d3 = S.baux.size, ck = x => x ? ' ✓' : '';
+  return `<div class="head"><div><h1>Bienvenue dans Régul'Loc</h1><p class="sub">Créez votre parc dans l'ordre : immeuble, propriétaire, lots. Les cartes à réguler apparaîtront ensuite toutes seules.</p></div></div>
+  <div class="steps">
+  <div class="step"><span class="n">1</span><h3>L'immeuble${ck(d1)}</h3><p class="mut sm">Date de clôture, syndic, et les documents à réunir (eau, chauffage, taxe foncière… à vous de choisir).</p><div class="acts"><button class="btn pri" data-act="imm-new">Ajouter un immeuble</button></div></div>
+  <div class="step"><span class="n">2</span><h3>Les propriétaires${ck(d2)}</h3><p class="mut sm">Nom, email, téléphone et adresse : l'email sert aux relances. Plusieurs propriétaires possibles dans un même immeuble.</p><div class="acts"><button class="btn" data-act="prop-new">Ajouter un propriétaire</button></div></div>
+  <div class="step"><span class="n">3</span><h3>Les lots${ck(d3)}</h3><p class="mut sm">Chaque lot est rattaché à son propriétaire, avec son locataire ou « vacant », et ses propres documents (ex. facture d'eau chez l'un, pas chez l'autre).</p><div class="acts"><button class="btn" data-act="lot-new" ${S.imm.size ? '' : 'disabled'}>Ajouter un lot</button><button class="btn ghost" data-act="csv">Importer un fichier</button></div></div>
+  <div class="step"><span class="n">4</span><h3>Les dates d'AG</h3><p class="mut sm">Pour les copropriétés : dès qu'une AG a approuvé les comptes, notez sa date dans « Immeubles ».</p><div class="acts"><a class="btn ghost" href="#immeubles">Voir les immeubles</a></div></div>
+  </div>`; }
+  const V = views(), t = TODAY();
+  const act = V.filter(v => v.status !== 'regul');
+  const pret = V.filter(v => v.status === 'pret').length, man = V.filter(v => v.status === 'manquant' || v.status === 'ag');
+  const nbProps = new Set(man.map(v => v.prop && v.prop.id).filter(Boolean)).size;
+  const gToday = groups(V, 0), g10 = V.filter(v => v.next && v.next.date <= addDays(t, 10)).length;
+  const reg = V.filter(v => v.status === 'regul').length;
+  const urg = act.filter(v => diff(t, v.deadline) <= 60).sort((a, b) => a.deadline.localeCompare(b.deadline));
+  let alert = '';
+  if (urg.length) { const d0 = urg[0].deadline, dl = diff(t, d0); alert = `<section class="alert ${dl < 0 ? 'red' : ''}" aria-label="Échéance">${IC.warn}<div class="tx"><b>${urg.length} dossier${urg.length > 1 ? 's' : ''} à régulariser avant le ${fr(d0)}${dl < 0 ? ' — échéance dépassée' : ` — dans ${dl} jour${dl > 1 ? 's' : ''}`}</b><span class="sm">Passé cette date, le locataire peut demander à payer le rappel de charges en 12 mensualités (art. 23, loi du 6 juillet 1989).</span></div><a href="#cartes" data-act="go-urg" style="font-weight:600;color:inherit">Voir les cartes →</a></section>`; }
+  const byFin = new Map(); for (const v of V) { if (!byFin.has(v.fin)) byFin.set(v.fin, []); byFin.get(v.fin).push(v); }
+  const fins = [...byFin.keys()].sort().reverse();
+  const prog = fins.length ? fins.map(f => { const L = byFin.get(f), n = L.length, c = k => L.filter(v => v.status === k).length; const r = c('regul'), p = c('pret'), m = c('manquant'), a = c('ag'); const imms = new Set(L.map(v => v.imm.id)).size; const w = x => (x / n * 100).toFixed(1);
+    return `<div style="display:flex;flex-direction:column;gap:7px"><div class="row" style="justify-content:space-between"><b style="font-size:14px">Exercices clos le ${fr(f)}</b><span class="mut sm">${imms} immeuble${imms > 1 ? 's' : ''} · ${n} locataire${n > 1 ? 's' : ''}</span></div><div class="bar"><i style="width:${w(r)}%;background:${COL.regul}"></i><i style="width:${w(p)}%;background:${COL.pret}"></i><i style="width:${w(m)}%;background:${COL.manq}"></i><i style="width:${w(a)}%;background:${COL.ag}"></i></div><span class="mut xs">${r} régularisés · ${p} prêts · ${m} en attente de documents${a ? ` · ${a} en attente d'AG` : ''} · échéance ${fr(deadlineOf(startOf(f, L[0].imm.cloture)))}</span></div>`; }).join('') : `<p class="mut sm">Aucun locataire sur les exercices suivis. Ajoutez des lots avec leur locataire.</p>`;
+  const prio = act.slice().sort((a, b) => a.deadline.localeCompare(b.deadline) || ({ pret: 0, manquant: 1, ag: 2 }[a.status] - { pret: 0, manquant: 1, ag: 2 }[b.status])).slice(0, 6);
+  const upcoming = [...S.imm.values()].filter(i => i.cloture).map(i => ({ i, e: nextEnd(i.cloture, t) })).filter(x => diff(t, x.e) <= 120);
+  const upG = new Map(); upcoming.forEach(x => { upG.set(x.e, (upG.get(x.e) || 0) + 1); });
+  const agMissing = [...S.imm.values()].filter(i => i.type === 'copro' && i.cloture && !(i.ag || {})[lastClosed(i.cloture, t)]).length;
+  return `<div class="head"><div><p class="mut sm">${esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p><h1>Tableau de bord</h1></div><div class="row"><a class="btn pri" href="#cartes">Voir les cartes à réguler</a></div></div>
+  ${alert}
+  <section class="grid" aria-label="Chiffres clés">
+  <div class="card kpi"><span class="lab">${sw(COL.pret)}Prêts à réguler</span><span class="num">${pret}</span><span class="mut sm">Tous les documents sont là</span></div>
+  <div class="card kpi"><span class="lab">${sw(COL.manq)}Documents manquants</span><span class="num">${man.length}</span><span class="mut sm">${nbProps ? `Chez ${nbProps} propriétaire${nbProps > 1 ? 's' : ''}` : 'Aucun propriétaire à relancer'}</span></div>
+  <div class="card kpi"><span class="lab">${sw('#2A6573')}Relances</span><span class="num">${gToday.length}</span><span class="mut sm">email${gToday.length > 1 ? 's' : ''} à envoyer aujourd'hui · ${g10} dossier${g10 > 1 ? 's' : ''} sur 10 jours</span></div>
+  <div class="card kpi"><span class="lab">${sw(COL.regul)}Régularisés</span><span class="num">${reg} <span class="mut" style="font-size:18px">/ ${V.length}</span></span><div class="bar" style="height:6px"><i style="width:${V.length ? (reg / V.length * 100).toFixed(1) : 0}%;background:${COL.regul}"></i></div></div>
+  </section>
+  <div class="cols">
+  <section class="card c3"><div class="row" style="justify-content:space-between"><h2>Avancement par date de clôture</h2><a href="#immeubles" class="sm" style="font-weight:600">Immeubles &amp; exercices</a></div>
+  <div class="row xs mut">${[['Régularisé', COL.regul], ['Prêt', COL.pret], ['Documents manquants', COL.manq], ["Attente d'AG", COL.ag]].map(([l, c]) => `<span class="row" style="gap:6px">${sw(c)}${l}</span>`).join('')}</div>${prog}</section>
+  <section class="card c2"><div class="row" style="justify-content:space-between"><h2>À traiter en priorité</h2><a href="#cartes" class="sm" style="font-weight:600">Tout voir</a></div>
+  <div class="lst">${prio.length ? prio.map(v => `<button class="it" data-act="dossier" data-k="${esc(v.key)}"><span class="av" style="width:36px;height:36px;font-size:13px">${esc(initials(v.lot.locataire))}</span><span class="grow"><b style="font-size:14px">${esc(v.lot.locataire)}</b><span class="mut xs">${esc(v.lot.ref)} · ${esc(v.imm.nom)} · ${esc(v.status === 'pret' ? 'dossier complet' : v.status === 'ag' ? "attente d'AG" : v.missing.map(d => d.label).join(', '))}</span></span>${v.status === 'pret' ? pill('Prêt', 'ok') : diff(t, v.deadline) <= 90 ? pill(`J-${Math.max(0, diff(t, v.deadline))}`, 'wa') : pill(v.next ? frs(v.next.date) : '—', 'in')}</button>`).join('') : '<p class="mut sm">Rien en attente : tout est régularisé.</p>'}</div></section>
+  </div>
+  <div class="cols">
+  <section class="card c3"><h2>Prochaines clôtures (4 mois)</h2>${upG.size ? `<div class="lst">${[...upG.entries()].sort().map(([e, n]) => `<div class="row"><span class="pill in">${fr(e)}</span><span class="sm">${n} immeuble${n > 1 ? 's' : ''} clôture${n > 1 ? 'nt' : ''} leur exercice — dans ${diff(t, e)} jours</span></div>`).join('')}</div>` : '<p class="mut sm">Aucune clôture dans les 4 prochains mois.</p>'}</section>
+  <section class="card c2"><h2>À compléter</h2><div class="lst sm">${agMissing ? `<a href="#immeubles">${agMissing} copropriété${agMissing > 1 ? 's' : ''} sans date d'AG pour le dernier exercice clos</a>` : '<span class="mut">Toutes les dates d\'AG sont renseignées.</span>'}${[...S.prop.values()].filter(p => !p.email).length ? `<a href="#proprietaires">${[...S.prop.values()].filter(p => !p.email).length} propriétaire(s) sans email : ils ne pourront pas être relancés</a>` : ''}</div></section>
+  </div>`;
+}
+
+/* ---------- vue : cartes ---------- */
+function card(v) {
+  const n = v.lot, can = v.prop && v.prop.email;
+  return `<article class="pc"><div class="l">
+  <div class="who"><span class="av">${esc(initials(n.locataire))}</span><div><h3>${esc(n.locataire)}</h3><span class="mut sm">${esc(n.ref)}${n.description ? ' · ' + esc(n.description) : ''}</span></div></div>
+  <div class="addr"><b>${esc(v.imm.nom)}</b>${v.imm.adresse ? '<br>' + esc(v.imm.adresse) : ''}<br><span class="mut">Bailleur : ${esc(v.prop ? v.prop.nom : 'non renseigné')}</span></div>
+  ${v.flags.length ? `<div class="row" style="gap:6px">${v.flags.map(f => pill(f[0], f[1])).join('')}</div>` : ''}
+  <div class="foot"><p class="mut xs">${IC.clock} ${esc(footer(v))}</p><div class="acts">
+  <button class="btn pri sm" data-act="dossier" data-k="${esc(v.key)}">Ouvrir le dossier</button>
+  ${v.status === 'manquant' && can ? `<button class="btn sm" data-act="relancer" data-k="${esc(v.key)}">Relancer</button>` : ''}
+  ${v.status === 'pret' ? `<button class="btn sm" data-act="regul" data-k="${esc(v.key)}">Marquer régularisé</button>` : ''}
+  </div></div></div>
+  <div class="r"><div class="rt">${statPill(v)}<div class="stamp" aria-label="Exercice du ${fr(v.debut)} au ${fr(v.fin)}"><small>EXERCICE</small><b>${yearsLabel(v.debut, v.fin)}</b><small>${frs(v.debut)} → ${frs(v.fin)}</small></div></div>
+  <div><p class="cap">Documents</p>${v.docs.map(d => `<div class="doc">${dot(d)}<div><span>${esc(d.label)}</span><small class="${d.statut === 'recu' ? 'mut' : 'kotxt'}">${esc(docNote(d))}</small></div></div>`).join('') || '<p class="mut sm">Aucun document demandé.</p>'}</div>
+  </div></article>`;
+}
+function vCartes() {
+  const V = views(), f = S.f;
+  if (!V.length) return `<div class="head"><div><h1>Cartes locataires</h1><p class="sub">Les cartes apparaissent pour chaque locataire dont l'exercice est clos.</p></div></div><div class="empty">${S.imm.size ? 'Aucun locataire sur les exercices suivis : ajoutez des lots avec leur locataire.' : 'Commencez par ajouter un immeuble.'}<div class="acts" style="justify-content:center;margin-top:14px"><a class="btn pri" href="${S.imm.size ? '#lots' : '#immeubles'}">${S.imm.size ? 'Ajouter des lots' : 'Ajouter un immeuble'}</a></div></div>`;
+  const cnt = k => V.filter(v => k === 'actifs' ? v.status !== 'regul' : v.status === k).length;
+  const fins = [...new Set(V.map(v => v.fin))].sort().reverse();
+  const q = f.q.trim().toLowerCase();
+  const L = V.filter(v => (f.st === 'actifs' ? v.status !== 'regul' : v.status === f.st) && (!f.fin || v.fin === f.fin) && (!f.imm || v.imm.id === f.imm) && (!q || [v.lot.locataire, v.lot.ref, v.imm.nom, v.prop && v.prop.nom].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => a.deadline.localeCompare(b.deadline) || ({ manquant: 0, pret: 1, ag: 2, regul: 3 }[a.status] - { manquant: 0, pret: 1, ag: 2, regul: 3 }[b.status]) || a.imm.nom.localeCompare(b.imm.nom) || a.lot.ref.localeCompare(b.lot.ref, 'fr', { numeric: true }));
+  const chips = [['actifs', 'À traiter'], ['pret', 'Prêts à réguler'], ['manquant', 'Documents manquants'], ['ag', "En attente d'AG"], ['regul', 'Régularisés']];
+  return `<div class="head"><div><h1>Cartes locataires</h1><p class="sub">${cnt('actifs')} locataire${cnt('actifs') > 1 ? 's' : ''} à traiter · ${cnt('regul')} déjà régularisé${cnt('regul') > 1 ? 's' : ''}</p></div>${S.dl ? `<button class="btn" data-act="export-cartes">Exporter la liste (CSV)</button>` : ''}</div>
+  <p class="note">Cette vue ne calcule rien : elle rassemble les pièces et leur état. La régularisation reste faite par vous, dans votre logiciel.</p>
+  <div class="row" style="justify-content:space-between">
+  <div class="chips" role="group" aria-label="Filtrer par état">${chips.map(([k, l]) => `<button class="chip" data-act="fst" data-v="${k}" aria-pressed="${f.st === k}">${l}<i>${cnt(k)}</i></button>`).join('')}</div>
+  <div class="row"><select id="f-fin" aria-label="Exercice" data-filter="fin" style="width:auto"><option value="">Toutes les clôtures</option>${fins.map(x => `<option value="${x}" ${f.fin === x ? 'selected' : ''}>Clôture ${fr(x)}</option>`).join('')}</select>
+  <select id="f-imm" aria-label="Immeuble" data-filter="imm" style="width:auto;max-width:220px"><option value="">Tous les immeubles</option>${[...S.imm.values()].sort((a, b) => a.nom.localeCompare(b.nom)).map(i => `<option value="${esc(i.id)}" ${f.imm === i.id ? 'selected' : ''}>${esc(i.nom)}</option>`).join('')}</select>
+  <input id="f-q" type="search" data-filter="q" placeholder="Nom, lot, immeuble…" aria-label="Rechercher" value="${esc(f.q)}" style="width:220px"></div></div>
+  ${L.length ? `<div class="cards">${L.map(card).join('')}</div>` : '<div class="empty">Aucune carte pour ce filtre.</div>'}`;
+}
+
+/* ---------- vue : immeubles ---------- */
+function vImmeubles() {
+  const t = TODAY(), list = [...S.imm.values()].sort((a, b) => a.nom.localeCompare(b.nom));
+  const V = views(), nLots = id => [...S.baux.values()].filter(b => b.immeubleId === id && b.locataire && !(b.sortie && b.sortie < t)).length, nVac = id => [...S.baux.values()].filter(b => b.immeubleId === id && !b.locataire && !b.sortie).length;
+  return `<div class="head"><div><h1>Immeubles &amp; exercices</h1><p class="sub">${list.length} immeuble${list.length > 1 ? 's' : ''} · ${S.baux.size} lot${S.baux.size > 1 ? 's' : ''} et locataires enregistrés</p></div><div class="row"><button class="btn" data-act="csv">Importer un fichier</button><button class="btn pri" data-act="imm-new">Ajouter un immeuble</button></div></div>
+  <p class="note">Pour chaque copropriété, notez la date de l'AG qui approuve les comptes : les demandes de documents partent ${S.settings.delai} jours après. Pour une monopropriété ou une maison, elles partent ${S.settings.delai} jours après la clôture.</p>
+  ${list.length ? list.map(i => {
+    const ends = trackedEnds(i, t), ne = nextEnd(i.cloture, t);
+    return `<section class="card imm"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>${esc(i.nom)}</h2><p class="mut sm">${esc(i.adresse || '')}${i.adresse ? ' · ' : ''}${TYPES[i.type] || ''}${i.syndic ? ' · Syndic : ' + esc(i.syndic) : ''} · ${nLots(i.id)} lot${nLots(i.id) > 1 ? 's' : ''} occupé${nLots(i.id) > 1 ? 's' : ''}${nVac(i.id) ? ` · ${nVac(i.id)} vacant${nVac(i.id) > 1 ? 's' : ''}` : ''}</p></div>
+    <div class="row" style="gap:4px"><span class="pill in">Clôture au ${frs(endOn(2025, i.cloture))}</span><button class="btn sm" data-act="lot-new" data-imm="${esc(i.id)}">+ Lot</button><button class="ib" data-act="imm-edit" data-id="${esc(i.id)}" aria-label="Modifier ${esc(i.nom)}">${IC.edit}</button><button class="ib" data-act="imm-del" data-id="${esc(i.id)}" aria-label="Supprimer ${esc(i.nom)}">${IC.del}</button></div></div>
+    ${ends.map(fin => { const deb = startOf(fin, i.cloture), L = V.filter(v => v.imm.id === i.id && v.fin === fin), c = k => L.filter(v => v.status === k).length;
+      return `<div class="exo"><b class="sm">Exercice du ${fr(deb)} au ${fr(fin)}</b>${i.type === 'copro' ? `<label class="ag">AG / approbation des comptes <input type="date" data-ag="${esc(i.id)}" data-fin="${fin}" value="${esc((i.ag || {})[fin] || '')}"></label>` : ''}<span class="sm mut">${L.length} locataire${L.length > 1 ? 's' : ''} : ${c('regul')} régularisé${c('regul') > 1 ? 's' : ''}, ${c('pret')} prêt${c('pret') > 1 ? 's' : ''}, ${c('manquant')} en attente de documents${c('ag') ? `, ${c('ag')} en attente d'AG` : ''}</span><span class="pill ${diff(t, deadlineOf(deb)) <= 60 ? 'wa' : 'ne'}">Échéance ${fr(deadlineOf(deb))}</span></div>`; }).join('')}
+    <p class="mut xs">Exercice en cours : clôture le ${fr(ne)} (dans ${diff(t, ne)} jours) · Documents demandés : ${esc(docsFrom(i, startOf(ends[ends.length - 1], i.cloture), ends[ends.length - 1]).map(d => d.label).join(', ') || 'aucun')}</p></section>`;
+  }).join('') : `<div class="empty">Aucun immeuble pour l'instant.<div class="acts" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="imm-new">Ajouter un immeuble</button></div></div>`}`;
+}
+
+/* ---------- vue : lots ---------- */
+function vLots() {
+  const t = TODAY(), f = S.f, q = f.lq.trim().toLowerCase();
+  const L = [...S.baux.values()].filter(b => (!f.limm || b.immeubleId === f.limm) && (!q || [b.ref, b.description, b.locataire, (S.prop.get(b.proprietaireId) || {}).nom, (S.imm.get(b.immeubleId) || {}).nom].join(' ').toLowerCase().includes(q)))
+    .sort((a, b) => ((S.imm.get(a.immeubleId) || {}).nom || '').localeCompare((S.imm.get(b.immeubleId) || {}).nom || '') || String(a.ref).localeCompare(String(b.ref), 'fr', { numeric: true }) || (a.entree || '').localeCompare(b.entree || ''));
+  return `<div class="head"><div><h1>Lots &amp; locataires</h1><p class="sub">Une ligne = un logement avec son locataire. Quand un locataire part, utilisez « Changer de locataire » : l'ancien reste suivi pour sa dernière régularisation.</p></div><div class="row"><button class="btn" data-act="csv">Importer un fichier</button><button class="btn pri" data-act="lot-new" ${S.imm.size ? '' : 'disabled'}>Ajouter un lot</button></div></div>
+  ${S.imm.size ? '' : '<p class="note">Ajoutez d\'abord un immeuble, ou importez un fichier : les immeubles qu\'il contient seront créés.</p>'}
+  <div class="row"><select id="l-imm" data-filter="limm" aria-label="Immeuble" style="width:auto;max-width:260px"><option value="">Tous les immeubles</option>${[...S.imm.values()].sort((a, b) => a.nom.localeCompare(b.nom)).map(i => `<option value="${esc(i.id)}" ${f.limm === i.id ? 'selected' : ''}>${esc(i.nom)}</option>`).join('')}</select><input id="l-q" type="search" data-filter="lq" placeholder="Lot, locataire, propriétaire…" aria-label="Rechercher un lot" value="${esc(f.lq)}" style="width:260px"></div>
+  ${L.length ? `<div class="card" style="padding:8px 10px"><div class="tbl"><table class="stack"><thead><tr><th>Lot</th><th>Immeuble</th><th>Locataire</th><th>Propriétaire</th><th>Bail</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${L.map(b => { const p = S.prop.get(b.proprietaireId), old = b.sortie && b.sortie < t;
+    return `<tr${old ? ' style="opacity:.6"' : ''}><td><b>${esc(b.ref)}</b>${b.description ? `<br><span class="mut xs">${esc(b.description)}</span>` : ''}</td><td>${esc((S.imm.get(b.immeubleId) || {}).nom || '—')}</td><td>${b.locataire ? esc(b.locataire) : '<span class="pill ne">Vacant</span>'}${b.email ? `<br><span class="mut xs">${esc(b.email)}</span>` : ''}</td><td>${p ? esc(p.nom) : '<span class="kotxt">Non renseigné</span>'}</td><td class="nw sm">${b.entree ? 'Depuis le ' + fr(b.entree) : '—'}${b.sortie ? `<br>Sorti le ${fr(b.sortie)}` : ''}</td><td class="nw"><button class="ib" data-act="lot-edit" data-id="${esc(b.id)}" aria-label="Modifier ${esc(b.ref)}">${IC.edit}</button>${b.sortie ? '' : !b.locataire ? `<button class="btn sm ghost" data-act="lot-edit" data-id="${esc(b.id)}">Ajouter un locataire</button>` : `<button class="btn sm ghost" data-act="lot-swap" data-id="${esc(b.id)}">Changer de locataire</button>`}<button class="ib" data-act="lot-del" data-id="${esc(b.id)}" aria-label="Supprimer ${esc(b.ref)}">${IC.del}</button></td></tr>`; }).join('')}</tbody></table></div></div>` : `<div class="empty">${S.baux.size ? 'Aucun lot ne correspond à la recherche.' : 'Aucun lot pour l\'instant.'}</div>`}`;
+}
+
+/* ---------- vue : propriétaires ---------- */
+function vProps() {
+  const V = views(), q = S.f.pq.trim().toLowerCase();
+  const L = [...S.prop.values()].filter(p => !q || [p.nom, p.email, p.tel].join(' ').toLowerCase().includes(q)).sort((a, b) => a.nom.localeCompare(b.nom));
+  return `<div class="head"><div><h1>Propriétaires</h1><p class="sub">${S.prop.size} propriétaire${S.prop.size > 1 ? 's' : ''}. L'email sert aux relances automatiques.</p></div><button class="btn pri" data-act="prop-new">Ajouter un propriétaire</button></div>
+  <input id="p-q" type="search" data-filter="pq" placeholder="Nom, email, téléphone…" aria-label="Rechercher un propriétaire" value="${esc(S.f.pq)}" style="max-width:320px">
+  ${L.length ? `<div class="card" style="padding:8px 10px"><div class="tbl"><table class="stack"><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Lots</th><th>Documents à demander</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${L.map(p => { const nb = [...S.baux.values()].filter(b => b.proprietaireId === p.id).length, miss = V.filter(v => v.prop && v.prop.id === p.id && (v.status === 'manquant' || v.status === 'ag')).reduce((s, v) => s + v.missing.length, 0);
+    return `<tr><td><b>${esc(p.nom)}</b></td><td>${p.email ? esc(p.email) : '<span class="kotxt">À compléter</span>'}</td><td class="nw">${esc(p.tel || '')}</td><td class="n">${nb}</td><td class="n">${miss ? pill(miss, 'ko') : ''}</td><td class="nw"><button class="ib" data-act="prop-edit" data-id="${esc(p.id)}" aria-label="Modifier ${esc(p.nom)}">${IC.edit}</button><button class="ib" data-act="prop-del" data-id="${esc(p.id)}" aria-label="Supprimer ${esc(p.nom)}">${IC.del}</button></td></tr>`; }).join('')}</tbody></table></div></div>` : `<div class="empty">${S.prop.size ? 'Aucun résultat.' : 'Aucun propriétaire pour l\'instant. Vous pouvez aussi les créer en ajoutant un lot.'}</div>`}`;
+}
+
+/* ---------- vue : relances ---------- */
+function gmailLine() {
+  const m = window.__smtp || {};
+  return m.configured ? `<span class="pill ok">Messagerie configurée</span> <span class="sm mut">Les emails partent de ${esc(m.from || m.user)} et vous recevrez les réponses dans cette boîte.</span>` : `<span class="pill ko">Messagerie à configurer</span> <span class="sm mut">Renseignez-la dans <a href="#parametres">Paramètres</a> pour que les relances puissent partir.</span>`;
+}
+function vRelances() {
+  const V = views(), s = S.settings, gT = groups(V, 0), g10 = groups(V, 10).filter(g => g.date > TODAY());
+  const hist = []; for (const v of V) for (const r of v.relances) hist.push({ r, v });
+  hist.sort((a, b) => (b.r.at || b.r.date).localeCompare(a.r.at || a.r.date));
+  const auto = s.mode === 'auto';
+  return `<div class="head"><div><h1>Relances propriétaires</h1><p class="sub">Les propriétaires qui n'ont pas transmis leurs documents sont relancés selon votre scénario.</p></div>
+  <div class="seg" role="group" aria-label="Mode d'envoi"><button data-act="mode" data-v="validation" aria-pressed="${!auto}">Validation avant envoi</button><button data-act="mode" data-v="auto" aria-pressed="${auto}">Envoi automatique</button></div></div>
+  <p class="note">${auto ? "Mode automatique : Régul'Loc tourne en arrière-plan et envoie toute seule les relances du jour chaque matin en semaine, tant que l'ordinateur est allumé. Vous retrouvez tout l'historique ici." : "Mode validation : rien ne part sans vous. Chaque matin, les relances du jour vous attendent ici ; vous les envoyez en un clic."}</p>
+  <div class="row">${gmailLine()}</div>
+  <section class="card"><div class="row" style="justify-content:space-between"><h2>À envoyer aujourd'hui (${gT.length})</h2>${gT.filter(g => g.prop && g.prop.email).length > 1 ? `<button class="btn pri" data-act="send-all">Tout envoyer (${gT.filter(g => g.prop && g.prop.email).length})</button>` : ''}</div>
+  ${gT.length ? `<div class="lst">${gT.map((g, i) => `<div class="exo" style="justify-content:space-between"><div style="flex:1 1 320px"><b>${esc(g.prop ? g.prop.nom : 'Propriétaire non renseigné')}</b> <span class="mut sm">${esc(g.prop && g.prop.email || 'pas d\'email')}</span><br><span class="sm">${g.items.map(v => `${esc(v.lot.ref)}, ${esc(v.imm.nom)} — ${esc(v.missing.map(d => d.label).join(', '))}`).join('<br>')}</span><br><span class="xs mut">${[...new Set(g.items.map(v => stepLabel(v.next)))].join(' · ')}</span></div><div class="acts">${g.prop && g.prop.email ? `<button class="btn sm pri" data-act="send-grp" data-i="${i}">Voir et envoyer</button>` : `<button class="btn sm" data-act="prop-edit" data-id="${esc(g.prop ? g.prop.id : '')}" ${g.prop ? '' : 'disabled'}>Ajouter l'email</button>`}</div></div>`).join('')}</div>` : '<p class="mut sm">Aucune relance à envoyer aujourd\'hui.</p>'}</section>
+  <div class="cols">
+  <section class="card c3"><h2>Prochains envois — 10 jours</h2>${g10.length ? `<div class="tbl"><table class="stack"><thead><tr><th>Date</th><th>Propriétaire</th><th>Lots et documents</th><th>Étape</th></tr></thead><tbody>${g10.map(g => `<tr><td class="nw">${esc(new Date(pd(g.date)).toLocaleDateString('fr-FR', { weekday: 'short', day: '2-digit', month: '2-digit' }))}</td><td><b>${esc(g.prop ? g.prop.nom : '—')}</b></td><td class="sm">${g.items.map(v => `${esc(v.lot.ref)}, ${esc(v.imm.nom)} : ${esc(v.missing.map(d => d.label).join(', '))}`).join('<br>')}</td><td class="sm">${esc([...new Set(g.items.map(v => stepLabel(v.next)))].join(' · '))}</td></tr>`).join('')}</tbody></table></div>` : '<p class="mut sm">Rien de prévu dans les 10 prochains jours.</p>'}</section>
+  <section class="card c2"><h2>Dernières actions</h2>${hist.length ? `<ul class="tl">${hist.slice(0, 15).map(({ r, v }) => `<li><span class="d">${fr(r.date)}</span><span>${esc(relLabel(r))} · ${esc(v.prop ? v.prop.nom : '')}<br><span class="mut xs">${esc(v.lot.ref)}, ${esc(v.imm.nom)}${r.note ? ' — ' + esc(r.note) : ''}</span></span></li>`).join('')}</ul>` : '<p class="mut sm">Aucune relance envoyée pour l\'instant.</p>'}</section>
+  </div>
+  <section class="card"><h2>Scénario et modèle d'email</h2>
+  <form data-form="scenario" class="imm">
+  <div class="fg">
+  <label class="f">Départ (jours après l'AG ou la clôture)<input type="number" name="delai" min="0" max="120" value="${s.delai}" required></label>
+  <label class="f">Relance 1 (jours après la demande)<input type="number" name="o1" min="1" max="120" value="${s.offsets[1] ?? 10}" required></label>
+  <label class="f">Relance 2 (jours après la demande)<input type="number" name="o2" min="1" max="180" value="${s.offsets[2] ?? 20}" required></label>
+  <label class="f">Relance 3 + appel (jours après la demande)<input type="number" name="o3" min="1" max="240" value="${s.offsets[3] ?? 30}" required></label>
+  <label class="f">Relance « échéance » (jours avant le 31/12)<input type="number" name="ech" min="0" max="120" value="${s.echeanceJours}" required></label>
+  <label class="f">Pause après un appel noté (jours)<input type="number" name="pause" min="0" max="60" value="${s.pauseAppel}" required></label>
+  </div>
+  <label class="f">Objet<input name="sujet" value="${esc(s.sujet)}" required></label>
+  <label class="f">Message<textarea name="corps" rows="11" required>${esc(s.corps)}</textarea></label>
+  <p class="xs mut">Repères remplacés automatiquement : [PROPRIETAIRE] nom du propriétaire · [LISTE] lots et documents manquants · [LOTS] lots concernés (objet) · [ETAPE] phrase selon l'étape · [SIGNATURE] votre signature (Paramètres).</p>
+  <div class="fg"><label class="f">Phrase ajoutée à partir de la relance 2<textarea name="pr" rows="3">${esc(s.phraseRelance)}</textarea></label><label class="f">Phrase de la relance « échéance » ([ECHEANCE] = date limite)<textarea name="pe" rows="3">${esc(s.phraseEcheance)}</textarea></label></div>
+  <div class="acts"><button class="btn pri">Enregistrer le scénario</button><button type="button" class="btn ghost" data-act="tpl-reset">Revenir au modèle d'origine</button></div>
+  </form></section>`;
+}
+
+/* ---------- vue : paramètres ---------- */
+function vParams() {
+  const s = S.settings;
+  return `<div class="head"><div><h1>Paramètres</h1><p class="sub">Agence, signature des emails, installation et sauvegarde.</p></div></div>
+  <section class="card"><h2>Agence</h2><form data-form="agence" class="imm"><div class="fg"><label class="f">Nom de l'agence<input name="agence" value="${esc(s.agence)}" required></label></div><label class="f">Signature des emails<textarea name="signature" rows="4">${esc(s.signature)}</textarea></label><div class="acts"><button class="btn pri">Enregistrer</button></div></form></section>
+  <section class="card"><h2>Application sur votre ordinateur</h2>${S.inApp ? '<p class="sm">Régul\'Loc tourne sur votre ordinateur et se lance toute seule au démarrage de Windows. Fermer la fenêtre ne l\'arrête pas : elle reste active près de l\'horloge pour envoyer les relances (clic droit sur son icône › Quitter pour l\'arrêter vraiment).</p>' : S.installState === 'available' ? '<p class="sm">Installez Régul\'Loc comme une application, avec sa propre fenêtre et son icône.</p><div class="acts"><button class="btn pri" data-act="install">Installer sur mon ordinateur</button></div>' : S.installState === 'installed' ? '<p class="sm">L\'app est déjà installée sur cet ordinateur.</p>' + (S.desk && S.desk.install.open ? '<div class="acts"><button class="btn" data-act="open-app">Ouvrir l\'app installée</button></div>' : '') : '<p class="sm">L\'installation se fait depuis l\'application Claude pour ordinateur (Mac ou Windows) : ouvrez cette app dedans, puis cliquez sur « Installer sur mon ordinateur ».</p>'}</section>
+  <section class="card"><h2>Messagerie d'envoi des relances</h2><div class="row">${gmailLine()}</div>
+  <form data-form="smtp" class="imm"><div class="fg"><label class="f">Serveur d'envoi (SMTP)<input name="host" value="${esc((window.__smtp || {}).host)}" placeholder="ssl0.ovh.net" required></label><label class="f">Port<input type="number" name="port" value="${esc((window.__smtp || {}).port || 587)}" required></label></div>
+  <div class="fg"><label class="f">Adresse email (identifiant)<input type="email" name="user" value="${esc((window.__smtp || {}).user)}" placeholder="contact@gestimmloc.fr" required></label><label class="f">Mot de passe<input type="password" name="password" autocomplete="off" placeholder="${(window.__smtp || {}).hasPassword ? 'Déjà enregistré (laisser vide pour le garder)' : ''}" ${(window.__smtp || {}).hasPassword ? '' : 'required'}></label></div>
+  <div class="fg"><label class="f">Nom affiché<input name="fromName" value="${esc((window.__smtp || {}).fromName || s.agence)}"></label><label class="f">Adresse d'expéditeur (si différente)<input type="email" name="from" value="${esc((window.__smtp || {}).from)}"></label></div>
+  <p class="xs mut">Ces informations figurent dans l'aide de votre hébergeur de messagerie (OVH, Orange, IONOS…). Le mot de passe est chiffré sur votre ordinateur.</p>
+  <div class="acts"><button class="btn pri">Enregistrer</button><button type="button" class="btn" data-act="smtp-test">Envoyer un email de test à moi-même</button></div></form></section>
+  <section class="card"><h2>Import et sauvegarde</h2><p class="sm mut">Importez vos lots depuis un fichier Excel enregistré au format CSV. Téléchargez régulièrement une sauvegarde complète de vos données.</p><div class="acts"><button class="btn" data-act="csv">Importer un fichier CSV</button>${S.dl ? '<button class="btn" data-act="backup">Télécharger une sauvegarde</button>' : ''}</div></section>`;
+}
+
+/* ---------- dossier ---------- */
+function openDossier(k) { S.dk = k; S.modal = 'dossier'; drawDossier(true); }
+function drawDossier(first) {
+  const v = viewByKey(S.dk); if (!v) { closeModal(); return; }
+  const m = $('#modal'), old = m.querySelector('.dlg'), top = old ? old.scrollTop : 0;
+  const rel = v.relances.slice().reverse(), can = v.prop && v.prop.email;
+  m.innerHTML = `<div class="scrim" data-act="close"></div><div class="dlg wide" role="dialog" aria-modal="true" aria-labelledby="dlg-t">
+  <button class="ib x" data-act="close" aria-label="Fermer">${IC.x}</button>
+  <div class="who"><span class="av" style="width:52px;height:52px;font-size:18px">${esc(initials(v.lot.locataire))}</span><div><h2 id="dlg-t" style="font-size:22px">${esc(v.lot.locataire)}</h2><p class="mut sm">${esc(v.lot.ref)}${v.lot.description ? ' · ' + esc(v.lot.description) : ''} — ${esc(v.imm.nom)}${v.imm.adresse ? ', ' + esc(v.imm.adresse) : ''}</p></div></div>
+  <div class="row" style="gap:6px">${pill(`Exercice ${fr(v.debut)} → ${fr(v.fin)}`, 'ne')}${statPill(v)}${v.flags.map(f => pill(f[0], f[1])).join('')}</div>
+  <p class="sm">Bailleur : <b>${esc(v.prop ? v.prop.nom : 'non renseigné')}</b>${v.prop && v.prop.email ? ' · ' + esc(v.prop.email) : ''}${v.prop && v.prop.tel ? ' · ' + esc(v.prop.tel) : ''}${v.imm.syndic ? ' · Syndic : ' + esc(v.imm.syndic) : ''}${v.lot.adresse2 ? `<br>Nouvelle adresse du locataire : ${esc(v.lot.adresse2)}` : ''}</p>
+  <section><h3>Documents</h3>
+  ${v.docs.map(d => `<div class="drow"><div class="dl">${dot(d)}<div><b class="sm">${esc(d.label)}</b><small class="xs ${d.statut === 'recu' ? 'mut' : 'kotxt'}" style="display:block">${esc(docNote(d))}</small></div></div><div class="dc">
+  ${d.statut === 'recu' ? `<input type="date" aria-label="Date de réception" data-dfield="date" data-d="${esc(d.id)}" value="${esc(d.date || '')}"><select aria-label="Reçu de" data-dfield="source" data-d="${esc(d.id)}"><option value="">Reçu de…</option>${SOURCES.map(x => `<option ${d.source === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
+  ${d.fileId ? `<a class="btn sm" href="/_blob/${encodeURIComponent(d.fileId)}" target="_blank" rel="noopener">Voir ${esc(d.fileName || 'le fichier')}</a><button class="btn sm ghost" data-act="doc-unfile" data-d="${esc(d.id)}">Retirer le fichier</button>` : S.assets ? `<label class="btn sm">Joindre le fichier<input type="file" class="sr" data-dfile="${esc(d.id)}" accept="application/pdf,image/*"></label>` : ''}` : ''}
+  <button class="btn sm ${d.statut === 'recu' ? '' : 'pri'}" data-act="doc-toggle" data-d="${esc(d.id)}">${d.statut === 'recu' ? 'Remettre à demander' : 'Marquer reçu'}</button><button class="ib" data-act="doc-del" data-d="${esc(d.id)}" aria-label="Retirer ${esc(d.label)} de la liste">${IC.del}</button></div></div>`).join('')}
+  <form data-form="doc-add" class="row" style="margin-top:12px"><input name="label" placeholder="Ajouter un document (ex. relevé de chauffage)" aria-label="Nouveau document" required style="flex:1 1 280px"><button class="btn sm">Ajouter</button></form>
+  </section>
+  <div class="cols">
+  <section class="c3" style="display:flex;flex-direction:column;gap:10px"><h3>Relances au propriétaire</h3>
+  ${v.status === 'manquant' ? `<p class="sm">${v.suspendu ? 'Relances suspendues.' : v.next ? `Prochaine : <b>${esc(stepLabel(v.next))}</b> le ${fr(v.next.date)}${can ? '' : ' — impossible sans email du propriétaire'}` : 'Plus de relance prévue.'}</p>` : `<p class="sm mut">${v.status === 'ag' ? "Les relances démarreront après la date d'AG." : 'Aucune relance nécessaire.'}</p>`}
+  ${rel.length ? `<ul class="tl">${rel.map(r => `<li><span class="d">${fr(r.date)}</span><span>${esc(relLabel(r))}${r.to ? ' · ' + esc(r.to) : ''}${r.note ? `<br><span class="mut xs">${esc(r.note)}</span>` : ''}</span></li>`).join('')}</ul>` : '<p class="mut sm">Aucune relance pour l\'instant.</p>'}
+  <div class="acts">${v.status === 'manquant' && can ? `<button class="btn sm" data-act="relancer" data-k="${esc(v.key)}">Relancer maintenant</button>` : ''}${v.status === 'manquant' ? `<button class="btn sm" data-act="suspend">${v.suspendu ? 'Reprendre les relances' : 'Suspendre les relances'}</button>` : ''}</div>
+  <form data-form="appel" class="row"><input name="note" placeholder="Noter un appel (ex. promet d'envoyer lundi)" aria-label="Note d'appel" required style="flex:1 1 240px"><button class="btn sm">Noter l'appel</button></form>
+  </section>
+  <section class="c2" style="display:flex;flex-direction:column;gap:10px"><h3>Notes</h3><textarea id="d-notes" data-dnotes="1" rows="5" aria-label="Notes du dossier" placeholder="Vos remarques sur ce dossier…">${esc(v.rec && v.rec.notes || '')}</textarea>
+  <p class="xs mut">Rappels : envoyez au locataire le décompte par nature de charges un mois avant de régulariser ; les justificatifs restent à sa disposition pendant six mois après cet envoi.</p></section>
+  </div>
+  <div class="acts" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px">${v.regul ? `<span class="sm mut" style="margin-right:auto">Régularisé le ${fr(v.regul.date)}</span><button class="btn" data-act="unregul">Annuler la régularisation</button>` : `<button class="btn ${v.status === 'pret' ? 'pri' : ''}" data-act="regul" data-k="${esc(v.key)}">Marquer comme régularisé</button>`}<button class="btn ghost" data-act="close">Fermer</button></div>
+  </div>`;
+  m.hidden = false;
+  const dlg = m.querySelector('.dlg'); dlg.scrollTop = top;
+  if (first) m.querySelector('.x').focus();
+}
+function curDos() { return viewByKey(S.dk); }
+function updDoc(id, fn) { const v = curDos(); if (!v) return; const docs = clone(v.docs); const d = docs.find(x => x.id === id); if (!d) return; fn(d, docs); return saveDos(v, { docs }).then(() => drawDossier()); }
+
+/* ---------- fenêtres ---------- */
+function openModal(html, kind, wide) {
+  const m = $('#modal'); S.modal = kind || 'form';
+  m.innerHTML = `<div class="scrim" data-act="close"></div><div class="dlg ${wide ? 'wide' : ''}" role="dialog" aria-modal="true" aria-labelledby="dlg-t"><button class="ib x" data-act="close" aria-label="Fermer">${IC.x}</button>${html}</div>`;
+  m.hidden = false;
+  setTimeout(() => { const el = m.querySelector('input:not([type=hidden]):not(.sr),select,textarea'); (el || m.querySelector('.x')).focus(); }, 0);
+}
+function closeModal() {
+  const back = S.ret; S.ret = null;
+  const m = $('#modal'); m.hidden = true; m.innerHTML = ''; S.modal = null; S.pend = null; S.csv = null;
+  if (back) { openDossier(back); return; }
+  S.dk = null;
+}
+function confirmBox(title, text, okLabel, fn, danger) {
+  S.confirmFn = fn;
+  openModal(`<h2 id="dlg-t">${esc(title)}</h2><p>${esc(text)}</p><div class="acts"><button class="btn ${danger ? 'dang' : 'pri'}" data-act="confirm-ok">${esc(okLabel)}</button><button class="btn ghost" data-act="close">Annuler</button></div>`, 'confirm');
+}
+const formErr = (form, msg) => { let p = form.querySelector('.ferr'); if (!p) { p = document.createElement('p'); p.className = 'ferr kotxt sm'; p.setAttribute('role', 'alert'); form.prepend(p); } p.textContent = msg; return false; };
+
+function immForm(i) {
+  const e = i || { type: 'copro', cloture: '12-31', docs: DEF_DOCS.copro };
+  const std = CLOTURES.some(c => c[0] === e.cloture);
+  const [mm, jj] = (e.cloture || '12-31').split('-');
+  openModal(`<h2 id="dlg-t">${i ? 'Modifier l\'immeuble' : 'Nouvel immeuble'}</h2>
+  <form data-form="imm" data-id="${esc(i ? i.id : '')}" class="imm">
+  <label class="f">Nom de l'immeuble *<input name="nom" value="${esc(e.nom || '')}" required placeholder="Résidence Les Tilleuls"></label>
+  <label class="f">Adresse<input name="adresse" value="${esc(e.adresse || '')}" placeholder="18 avenue Jean-Jaurès"></label>
+  <div class="fg"><label class="f">Type<select name="type" data-sync="type">${Object.entries(TYPES).map(([k, l]) => `<option value="${k}" ${e.type === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+  <label class="f">Syndic<input name="syndic" value="${esc(e.syndic || '')}" placeholder="Cabinet …"></label></div>
+  <div class="fg"><label class="f">Clôture de l'exercice comptable<select name="cloture" data-sync="cloture">${CLOTURES.map(([v, l]) => `<option value="${v}" ${e.cloture === v ? 'selected' : ''}>${l}</option>`).join('')}<option value="autre" ${std ? '' : 'selected'}>Autre date…</option></select></label>
+  <div class="fg" data-autre ${std ? 'hidden' : ''}><label class="f">Jour<input type="number" name="cj" min="1" max="31" value="${+jj}"></label><label class="f">Mois<input type="number" name="cm" min="1" max="12" value="${+mm}"></label></div></div>
+  <label class="f">Suivre les régularisations à partir de<select name="suivi" data-suivi>${suiviOpts(e.cloture || '12-31', !!i)}</select></label>
+  <fieldset data-docsbox><legend>Documents à réunir dans cet immeuble</legend>
+  ${PRESETS.map(pr => `<label class="ck"><input type="checkbox" name="dp" value="${pr.k}" ${immDocs(e).some(t => t.k === pr.k) ? 'checked' : ''}>${esc(docLabel(pr))}</label>`).join('')}
+  <label class="f" style="margin-top:6px">Autres documents (un par ligne)<textarea name="docs" rows="2" data-docs placeholder="Ex. Attestation d'assurance">${esc(immDocs(e).filter(t => !PRESETS.some(pr => pr.k === t.k)).map(docLabel).join('\n'))}</textarea></label>
+  <p class="xs mut">Vous pourrez retirer ou ajouter des documents lot par lot (ex. la facture d'eau n'est utile que chez certains propriétaires). La taxe foncière prend toute seule la bonne année.</p></fieldset>
+  <div class="acts"><button class="btn pri">Enregistrer</button><button type="button" class="btn ghost" data-act="close">Annuler</button></div></form>`);
+}
+function suiviOpts(cl, edit) {
+  if (cl === 'autre') cl = '12-31';
+  const t = TODAY(); let e = lastClosed(cl, t); const o = [];
+  if (edit) o.push(`<option value="keep">Garder le réglage actuel</option>`);
+  for (let i = 0; i < 3; i++) { o.push(`<option value="${i}">L'exercice clos le ${fr(e)}${i === 0 ? ' (le dernier)' : ''}</option>`); e = prevEnd(e, cl); }
+  return o.join('');
+}
+function propSelect(sel) { return `<option value="">— Choisir —</option>${[...S.prop.values()].sort((a, b) => a.nom.localeCompare(b.nom)).map(p => `<option value="${esc(p.id)}" ${sel === p.id ? 'selected' : ''}>${esc(p.nom)}</option>`).join('')}<option value="__new" ${sel === '__new' ? 'selected' : ''}>+ Nouveau propriétaire…</option>`; }
+function lotDocsList(imm, lot) {
+  if (!imm) return '<p class="mut sm">Choisissez d\'abord un immeuble.</p>';
+  const off = (lot && lot.docsOff) || [];
+  return immDocs(imm).map(t => `<label class="ck"><input type="checkbox" name="don" value="${esc(t.k)}" ${off.includes(t.k) ? '' : 'checked'}>${esc(docLabel(t))}</label>`).join('') || '<p class="mut sm">Cet immeuble n\'a aucun document de base.</p>';
+}
+function lotForm(b, immId, propId, flow) {
+  const e = b || { immeubleId: immId || '', proprietaireId: propId || '' };
+  const vac = !!b && !b.locataire, imm = S.imm.get(e.immeubleId) || [...S.imm.values()][0];
+  openModal(`<h2 id="dlg-t">${flow ? 'Étape 3 — Le lot' : b ? 'Modifier le lot' : 'Nouveau lot'}</h2>
+  <form data-form="lot" data-id="${esc(b ? b.id : '')}" data-flow="${flow ? 1 : ''}" class="imm">
+  <div class="fg"><label class="f">Immeuble *<select name="imm" required data-sync="limm">${[...S.imm.values()].sort((a, c) => a.nom.localeCompare(c.nom)).map(i => `<option value="${esc(i.id)}" ${(imm && imm.id) === i.id ? 'selected' : ''}>${esc(i.nom)}</option>`).join('')}</select></label>
+  <label class="f">Référence du lot *<input name="ref" value="${esc(e.ref || '')}" required placeholder="Lot 14"></label></div>
+  <label class="f">Description<input name="description" value="${esc(e.description || '')}" placeholder="T3 · 2e étage"></label>
+  <label class="f">Propriétaire de ce lot<select name="prop" data-sync="prop">${propSelect(e.proprietaireId)}</select></label>
+  <div class="fg" data-newprop hidden><label class="f">Nom du propriétaire<input name="pnom" placeholder="M. et Mme Lefèvre"></label><label class="f">Email<input type="email" name="pemail"></label><label class="f">Téléphone<input name="ptel"></label></div>
+  <label class="ck"><input type="checkbox" name="vacant" data-sync="vacant" ${vac ? 'checked' : ''}>Lot vacant (pas de locataire actuellement)</label>
+  <div data-tenant class="imm" ${vac ? 'hidden' : ''}>
+  <div class="fg"><label class="f">Locataire *<input name="locataire" value="${esc(e.locataire || '')}"></label><label class="f">Email du locataire<input type="email" name="email" value="${esc(e.email || '')}"></label></div>
+  <div class="fg"><label class="f">Entrée dans les lieux<input type="date" name="entree" value="${esc(e.entree || '')}"></label><label class="f">Sortie (si parti)<input type="date" name="sortie" value="${esc(e.sortie || '')}"></label></div>
+  <label class="f">Nouvelle adresse du locataire (s'il est parti)<input name="adresse2" value="${esc(e.adresse2 || '')}"></label></div>
+  <fieldset><legend>Documents à demander pour ce lot</legend><p class="xs mut">Décochez ce qui n'est pas nécessaire chez ce propriétaire (ex. la facture d'eau).</p>
+  <div data-lotdocs>${lotDocsList(imm, b)}</div>
+  <label class="f" style="margin-top:6px">Documents en plus, pour ce lot seulement (un par ligne)<textarea name="dplus" rows="2" placeholder="Ex. Facture d'eau chaude">${esc(((b && b.docsPlus) || []).join('\n'))}</textarea></label></fieldset>
+  <div class="acts"><button class="btn pri">Enregistrer</button><button type="button" class="btn ghost" data-act="close">Annuler</button></div></form>`);
+  const sel = $('#modal [name=prop]'); if (sel && e.proprietaireId) sel.value = e.proprietaireId;
+}
+function flowAfterLot(immId, propId) {
+  openModal(`<h2 id="dlg-t">Lot ajouté ✔</h2><p class="sm">Que voulez-vous faire ensuite ?</p><div class="lst">
+  <button class="it" data-act="flow-lot" data-imm="${esc(immId)}" data-prop="${esc(propId || '')}"><span class="grow"><b>Ajouter un autre lot</b><span class="mut xs">Même immeuble, même propriétaire</span></span></button>
+  <button class="it" data-act="flow-prop" data-imm="${esc(immId)}"><span class="grow"><b>Ajouter un autre propriétaire</b><span class="mut xs">Dans le même immeuble</span></span></button>
+  <button class="it" data-act="close"><span class="grow"><b>Terminer</b><span class="mut xs">Retour à l'application</span></span></button></div>`, 'flow');
+}
+function swapForm(b) {
+  const t = TODAY();
+  openModal(`<h2 id="dlg-t">Changer de locataire — ${esc(b.ref)}</h2><p class="sm mut">${esc(b.locataire)} reste suivi pour la régularisation de son dernier exercice.</p>
+  <form data-form="swap" data-id="${esc(b.id)}" class="imm">
+  <div class="fg"><label class="f">Date de sortie de ${esc(b.locataire)} *<input type="date" name="sortie" value="${t}" required></label><label class="f">Sa nouvelle adresse<input name="adresse2"></label></div>
+  <div class="fg"><label class="f">Nouveau locataire (vide = lot vacant)<input name="locataire"></label><label class="f">Son email<input type="email" name="email"></label><label class="f">Date d'entrée<input type="date" name="entree" value="${addDays(t, 1)}"></label></div>
+  <div class="acts"><button class="btn pri">Enregistrer</button><button type="button" class="btn ghost" data-act="close">Annuler</button></div></form>`);
+}
+function propForm(p, flow, immId) {
+  const e = p || {};
+  openModal(`<h2 id="dlg-t">${flow ? 'Étape 2 — Le propriétaire' : p ? 'Modifier le propriétaire' : 'Nouveau propriétaire'}</h2>${flow ? '<p class="sm mut">Ses coordonnées servent aux relances automatiques. Il pourra avoir des lots dans plusieurs immeubles.</p>' : ''}<form data-form="prop" data-id="${esc(p ? p.id : '')}" data-flow="${flow ? 1 : ''}" data-imm="${esc(immId || '')}" class="imm">
+  <label class="f">Nom *<input name="nom" value="${esc(e.nom || '')}" required placeholder="M. et Mme Lefèvre"></label>
+  <div class="fg"><label class="f">Email (pour les relances)<input type="email" name="email" value="${esc(e.email || '')}"></label><label class="f">Téléphone<input name="tel" value="${esc(e.tel || '')}"></label></div>
+  <label class="f">Adresse postale<input name="adresse" value="${esc(e.adresse || '')}" placeholder="12 rue des Lilas, 75000 Paris"></label>
+  <label class="f">Notes<textarea name="notes" rows="2">${esc(e.notes || '')}</textarea></label>
+  <div class="acts"><button class="btn pri">${flow ? 'Enregistrer et ajouter ses lots' : 'Enregistrer'}</button>${flow && S.prop.size ? `<button type="button" class="btn" data-act="flow-skip" data-imm="${esc(immId || '')}">Le propriétaire existe déjà</button>` : ''}<button type="button" class="btn ghost" data-act="close">${flow ? 'Plus tard' : 'Annuler'}</button></div></form>`);
+}
+/* ---------- emails ---------- */
+const fill = (t, o) => Object.entries(o).reduce((a, [k, val]) => a.split(`[${k}]`).join(val), String(t));
+function buildEmail(items, prop) {
+  const s = S.settings;
+  const liste = items.map(v => `- ${v.lot.ref}${v.lot.description ? ' (' + v.lot.description + ')' : ''}, ${v.imm.nom}${v.imm.adresse ? ', ' + v.imm.adresse : ''} — exercice du ${fr(v.debut)} au ${fr(v.fin)}\n${v.missing.map(d => '   • ' + d.label).join('\n')}`).join('\n\n');
+  const ech = items.filter(v => v.dueEch), isRel = items.some(v => v.relances.some(r => r.type !== 'appel'));
+  let etape = ''; if (ech.length) etape = fill(s.phraseEcheance, { ECHEANCE: fr(ech.map(v => v.deadline).sort()[0]) }); else if (items.some(v => seqOf(v.relances).length >= 2)) etape = s.phraseRelance;
+  const lots = [...new Set(items.map(v => `${v.lot.ref}, ${v.imm.nom}`))]; const lotsTxt = lots.slice(0, 3).join(' ; ') + (lots.length > 3 ? ` (+${lots.length - 3})` : '');
+  const subject = (isRel ? 'Relance : ' : '') + fill(s.sujet, { LOTS: lotsTxt });
+  const body = fill(s.corps, { PROPRIETAIRE: prop && prop.nom || 'Madame, Monsieur', LISTE: liste, ETAPE: etape, SIGNATURE: s.signature || s.agence, LOTS: lotsTxt }).replace(/\n{3,}/g, '\n\n').trim();
+  return { to: prop && prop.email || '', subject, body };
+}
+async function recordSent(items, manual, to) {
+  const t = TODAY(), at = new Date().toISOString(), L = S.settings.offsets.length;
+  for (const v0 of items) {
+    const v = viewByKey(v0.key) || v0, rel = clone(v.relances), n = seqOf(rel).length;
+    if (v.dueEch) rel.push({ date: t, at, type: 'echeance', to });
+    if (v.dueSeq || !v.dueEch) rel.push(n < L ? { date: t, at, type: 'seq', step: n, to } : { date: t, at, type: 'manuel', to });
+    await saveDos(v, { relances: rel });
+  }
+}
+function mcpMsg(e) {
+  const c = e && e.code;
+  if (c === 'no_email') return "Ce propriétaire n'a pas d'email.";
+  if (c === 'no_mcp') return "L'envoi n'est pas disponible.";
+  if (c === 'needs_reauth') { S.gmail = 'reauth'; return 'Messagerie refusée : vérifiez vos identifiants dans Paramètres.'; }
+  if (c === 'server_not_connected' || c === 'server_not_found') { S.gmail = 'absent'; return 'La messagerie n\'est pas configurée : renseignez-la dans Paramètres.'; }
+  if (c === 'blocked_by_policy') return "Votre organisation bloque l'envoi d'emails depuis une app.";
+  if (c === 'tool_error') return 'Envoi refusé : ' + String(e.message || '').slice(0, 250);
+  return "Gmail n'a pas répondu à temps : l'email est peut-être parti. Regardez vos messages envoyés avant de renvoyer ; s'il est parti, cliquez sur « Marquer comme envoyé ».";
+}
+const STOP = ['needs_reauth', 'server_not_connected', 'server_not_found', 'not_in_manifest', 'approval_required', 'blocked_by_policy', 'no_mcp', 'consent_required', 'selection_required'];
+async function sendItems(items, prop, manual) {
+  const em = buildEmail(items, prop);
+  if (!em.to) throw { code: 'no_email' };
+  if (!S.mcp) throw { code: 'no_mcp' };
+  await S.mcp.callTool('Gmail', 'send_message', { to: [em.to], subject: em.subject, body: em.body });
+  S.gmail = 'ok';
+  await recordSent(items, manual, em.to);
+  return em;
+}
+function openSend(items, prop, manual, ret) {
+  const em = buildEmail(items, prop);
+  S.pend = { keys: items.map(v => v.key), propId: prop ? prop.id : null, manual };
+  S.ret = ret || null;
+  openModal(`<h2 id="dlg-t">${manual ? 'Relancer le propriétaire' : 'Envoyer la relance'}</h2>
+  <dl class="mh"><dt>À</dt><dd>${esc(em.to || 'aucun email')}</dd><dt>Objet</dt><dd>${esc(em.subject)}</dd></dl>
+  <pre class="mail">${esc(em.body)}</pre>
+  <p id="send-msg" class="sm" role="status"></p>
+  <div class="acts"><button class="btn pri" data-act="send-go" ${em.to && S.mcp ? '' : 'disabled'}>Envoyer</button><button class="btn" data-act="copy-mail">Copier le texte</button><button class="btn" data-act="mark-sent">Marquer comme envoyé</button><button class="btn ghost" data-act="close">Annuler</button></div>
+  ${S.mcp ? '' : '<p class="xs mut">L\'envoi direct n\'est pas disponible ici : copiez le texte dans votre messagerie, puis cliquez sur « Marquer comme envoyé ».</p>'}`, 'send', true);
+}
+const pendItems = () => S.pend ? S.pend.keys.map(viewByKey).filter(Boolean) : [];
+async function sendAll() {
+  const G = groups(views(), 0).filter(g => g.prop && g.prop.email);
+  openModal(`<h2 id="dlg-t">Envoyer ${G.length} email${G.length > 1 ? 's' : ''}</h2><p class="sm">Chaque propriétaire reçoit un seul email listant tous ses lots et documents manquants :</p><ul class="sm">${G.map(g => `<li>${esc(g.prop.nom)} — ${esc(g.prop.email)} (${g.items.length} dossier${g.items.length > 1 ? 's' : ''})</li>`).join('')}</ul><div class="prog" aria-hidden="true"><i id="pg"></i></div><p id="send-msg" class="sm" role="status"></p><div class="acts"><button class="btn pri" data-act="send-all-go" ${S.mcp ? '' : 'disabled'}>Envoyer les ${G.length} emails</button><button class="btn ghost" data-act="close">Annuler</button></div>`, 'sendall');
+}
+async function runAll(btn) {
+  btn.disabled = true; const msg = $('#send-msg'), pg = $('#pg');
+  const G = groups(views(), 0).filter(g => g.prop && g.prop.email); let ok = 0; const errs = [];
+  for (let i = 0; i < G.length; i++) {
+    const g = G[i]; msg.textContent = `Envoi ${i + 1} sur ${G.length} : ${g.prop.nom}…`;
+    try { await sendItems(g.items.map(v => viewByKey(v.key) || v), g.prop, false); ok++; } catch (e) { errs.push(`${g.prop.nom} : ${mcpMsg(e)}`); if (STOP.includes(e && e.code)) break; }
+    pg.style.width = ((i + 1) / G.length * 100) + '%';
+  }
+  msg.innerHTML = `<b>${ok} email${ok > 1 ? 's' : ''} envoyé${ok > 1 ? 's' : ''}.</b>${errs.length ? '<br>' + errs.map(esc).join('<br>') : ''}`;
+  btn.textContent = 'Terminé'; refresh();
+}
+
+/* ---------- envoi automatique ---------- */
+async function maybeAuto() {
+  const s = S.settings, t = TODAY(), d = new Date().getDay();
+  if (s.mode !== 'auto' || !S.mcp || !S.db || S.autoBusy || S.autoBlocked || d === 0 || d === 6) return;
+  if (!KEYS.every(k => S.conf[k])) return;
+  S.autoBusy = true;
+  try {
+    const lease = await S.db.doc('meta/auto').acquire({ holder: S.holder, ttlMs: 600000 }).catch(() => ({ acquired: false }));
+    if (!lease.acquired) return;
+    const snap = await S.db.doc('meta/auto').get();
+    if (snap.exists && snap.data().last === t) return;
+    const G = groups(views(), 0).filter(g => g.prop && g.prop.email); let ok = 0, err = '';
+    let stop = false;
+    for (const g of G) { try { await sendItems(g.items.map(v => viewByKey(v.key) || v), g.prop, false); ok++; } catch (e) { err = mcpMsg(e); if (STOP.includes(e && e.code)) { stop = true; break; } } }
+    if (stop) S.autoBlocked = true; else await S.db.doc('meta/auto').set({ last: t, sent: ok, at: new Date().toISOString() });
+    if (ok || err) toast(`${ok} relance${ok > 1 ? 's' : ''} envoyée${ok > 1 ? 's' : ''} automatiquement.${err ? ' ' + err : ''}`, err ? 'ko' : '');
+    refresh();
+  } catch (e) { } finally { S.autoBusy = false; }
+}
+
+/* ---------- import CSV ---------- */
+const norm = h => String(h).toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '');
+const ALIAS = { immeuble: ['immeuble', 'residence', 'batiment', 'nom_immeuble', 'copropriete'], adresse: ['adresse', 'adresse_immeuble'], type: ['type', 'type_immeuble'], cloture: ['cloture', 'date_cloture', 'fin_exercice', 'cloture_exercice'], syndic: ['syndic'], lot: ['lot', 'numero_lot', 'n_lot', 'ref', 'reference', 'reference_lot', 'lot_n'], description: ['description', 'typologie', 'designation', 'type_lot'], locataire: ['locataire', 'nom_locataire'], email_locataire: ['email_locataire', 'mail_locataire'], entree: ['entree', 'date_entree', 'debut_bail'], sortie: ['sortie', 'date_sortie', 'fin_bail'], proprietaire: ['proprietaire', 'bailleur', 'nom_proprietaire'], email_proprietaire: ['email_proprietaire', 'mail_proprietaire', 'email_bailleur'], tel_proprietaire: ['tel_proprietaire', 'telephone_proprietaire', 'tel_bailleur'] };
+const CSV_HEAD = 'immeuble;adresse;type;cloture;syndic;lot;description;locataire;email_locataire;entree;sortie;proprietaire;email_proprietaire;tel_proprietaire';
+function parseCSV(text) {
+  text = String(text).replace(/^﻿/, ''); const first = text.split(/\r?\n/)[0] || '';
+  const sep = first.split(';').length >= first.split(',').length ? ';' : ',';
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true; else if (c === sep) { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => String(x).trim()));
+}
+function planCSV(text) {
+  const rows = parseCSV(text); if (rows.length < 2) return { err: 'Le fichier ne contient pas de lignes de données.' };
+  const head = rows[0].map(norm), idx = {};
+  for (const [k, al] of Object.entries(ALIAS)) { const i = head.findIndex(h => al.includes(h)); if (i >= 0) idx[k] = i; }
+  if (idx.immeuble == null || idx.lot == null) return { err: 'Colonnes « immeuble » et « lot » introuvables. Utilisez le modèle (première ligne = noms des colonnes).' };
+  const g = (r, k) => idx[k] == null ? '' : String(r[idx[k]] ?? '').trim();
+  const immBy = new Map([...S.imm.values()].map(i => [norm(i.nom), i.id]));
+  const propBy = new Map(); [...S.prop.values()].forEach(p => { if (p.email) propBy.set('e:' + p.email.toLowerCase(), p.id); propBy.set('n:' + norm(p.nom), p.id); });
+  const exist = new Set([...S.baux.values()].map(b => [b.immeubleId, norm(b.ref), norm(b.locataire)].join('|')));
+  const newImm = [], newProp = [], newLots = [], errs = []; const t = TODAY();
+  rows.slice(1).forEach((r, n) => {
+    const nom = g(r, 'immeuble'), ref = g(r, 'lot');
+    if (!nom || !ref) { errs.push(`Ligne ${n + 2} ignorée : immeuble ou lot vide.`); return; }
+    let immId = immBy.get(norm(nom));
+    if (!immId) { immId = uid(); immBy.set(norm(nom), immId); const ty = norm(g(r, 'type')); const type = ty.includes('mono') ? 'mono' : ty.includes('maison') ? 'maison' : 'copro';
+      const cm = g(r, 'cloture').match(/^(\d{1,2})[\/.-](\d{1,2})/); const cl = cm && +cm[1] <= 31 && +cm[2] <= 12 ? `${pad(cm[2])}-${pad(cm[1])}` : '12-31';
+      newImm.push({ id: immId, nom, adresse: g(r, 'adresse'), type, syndic: g(r, 'syndic'), cloture: cl, suiviDepuis: lastClosed(cl, t), docs: DEF_DOCS[type], ag: {}, createdAt: t }); }
+    let propId = ''; const pn = g(r, 'proprietaire'), pe = g(r, 'email_proprietaire').toLowerCase();
+    if (pn || pe) { propId = (pe && propBy.get('e:' + pe)) || (pn && propBy.get('n:' + norm(pn))) || '';
+      if (!propId) { propId = uid(); const p = { id: propId, nom: pn || pe, email: pe, tel: g(r, 'tel_proprietaire'), notes: '', createdAt: t }; newProp.push(p); if (pe) propBy.set('e:' + pe, propId); if (pn) propBy.set('n:' + norm(pn), propId); } }
+    const loc = g(r, 'locataire'); const key = [immId, norm(ref), norm(loc)].join('|');
+    if (exist.has(key)) { errs.push(`Ligne ${n + 2} : ${ref} (${nom}) existe déjà, ignorée.`); return; }
+    exist.add(key);
+    if (!loc) errs.push(`Ligne ${n + 2} : ${ref} sans locataire (lot vacant) — importé, mais sans carte tant qu'il n'a pas de locataire.`);
+    newLots.push({ id: uid(), immeubleId: immId, ref, description: g(r, 'description'), proprietaireId: propId, locataire: loc, email: g(r, 'email_locataire'), entree: parseDate(g(r, 'entree')), sortie: parseDate(g(r, 'sortie')), adresse2: '', createdAt: t });
+  });
+  return { newImm, newProp, newLots, errs };
+}
+function csvModal() {
+  openModal(`<h2 id="dlg-t">Importer vos lots</h2>
+  <p class="sm">Dans Excel : une ligne par lot, avec ces colonnes en première ligne, puis <b>Fichier › Enregistrer sous › CSV</b>. Seules « immeuble » et « lot » sont obligatoires ; les immeubles et propriétaires manquants sont créés.</p>
+  <pre class="mail" style="font-size:12.5px">${CSV_HEAD}</pre>
+  <div class="acts">${S.dl ? '<button class="btn sm" data-act="csv-tpl">Télécharger le modèle</button>' : ''}<button class="btn sm" data-act="csv-copy">Copier la ligne des colonnes</button></div>
+  <label class="f">Fichier CSV<input type="file" accept=".csv,text/csv,text/plain" data-csvfile="1"></label>
+  <label class="f">Ou collez le contenu ici<textarea rows="5" data-csvtext="1" placeholder="${CSV_HEAD}"></textarea></label>
+  <div id="csv-plan"></div>`, 'csv', true);
+}
+function showPlan(text) {
+  const P = planCSV(text); S.csv = P.err ? null : P; const box = $('#csv-plan'); if (!box) return;
+  if (P.err) { box.innerHTML = `<p class="kotxt sm" role="alert">${esc(P.err)}</p>`; return; }
+  box.innerHTML = `<div class="note"><b>${P.newLots.length} lot${P.newLots.length > 1 ? 's' : ''}</b>, ${P.newImm.length} nouvel${P.newImm.length > 1 ? 's' : ''} immeuble${P.newImm.length > 1 ? 's' : ''} et ${P.newProp.length} nouveau${P.newProp.length > 1 ? 'x' : ''} propriétaire${P.newProp.length > 1 ? 's' : ''} vont être créés.${P.newImm.length ? ' Vérifiez ensuite le type et la date de clôture des immeubles créés.' : ''}</div>
+  ${P.errs.length ? `<ul class="xs mut">${P.errs.slice(0, 8).map(e => `<li>${esc(e)}</li>`).join('')}${P.errs.length > 8 ? `<li>… et ${P.errs.length - 8} autres remarques</li>` : ''}</ul>` : ''}
+  <div class="prog" aria-hidden="true"><i id="pg"></i></div><p id="csv-msg" class="sm" role="status"></p>
+  <div class="acts"><button class="btn pri" data-act="csv-go" ${P.newLots.length || P.newImm.length || P.newProp.length ? '' : 'disabled'}>Importer</button></div>`;
+}
+async function runCSV(btn) {
+  const P = S.csv; if (!P) return; btn.disabled = true;
+  const jobs = [...P.newImm.map(o => ['immeubles', S.imm, o]), ...P.newProp.map(o => ['proprietaires', S.prop, o]), ...P.newLots.map(o => ['baux', S.baux, o])];
+  let done = 0, fail = 0; const pg = $('#pg'), msg = $('#csv-msg');
+  const worker = async () => { while (jobs.length) { const [c, m, o] = jobs.shift(); m.set(o.id, o); const b = { ...o }; delete b.id; let tries = 0, okw = false; while (!okw && tries < 4) { try { await S.db.doc(`${c}/${o.id}`).set(b); okw = true; } catch (e) { tries++; if (e && e.code === 'quota_exceeded') { jobs.length = 0; tries = 9; } else await new Promise(r => setTimeout(r, 800 * tries)); } } if (!okw) fail++; done++; if (pg) pg.style.width = (done / (done + jobs.length) * 100) + '%'; if (msg) msg.textContent = `${done} enregistrements…`; } };
+  await Promise.all([worker(), worker(), worker()]);
+  refresh();
+  if (msg) msg.innerHTML = fail ? `<span class="kotxt">${done - fail} enregistrés, ${fail} en échec. Relancez l'import pour compléter : les lots déjà créés seront ignorés.</span>` : `<b>Import terminé : ${done} enregistrements.</b>`;
+  btn.textContent = 'Terminé'; S.csv = null;
+}
+
+/* ---------- sauvegarde / export ---------- */
+async function save(filename, data) { try { await S.dl.save({ filename, data }); } catch (e) { if (e && e.code !== 'declined') toast('Téléchargement impossible ici.', 'ko'); } }
+const csvCell = x => { const s = String(x ?? ''); return /[;"\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+
+/* ---------- toast ---------- */
+let tt = 0;
+function toast(msg, kind) { const el = $('#toast'); el.textContent = msg; el.className = 'toast show' + (kind ? ' bad' : ''); clearTimeout(tt); tt = setTimeout(() => { el.classList.remove('show'); }, 6500); }
+
+/* ---------- événements ---------- */
+const ACT = {
+  close: () => closeModal(),
+  install: () => S.desk && S.desk.install.request().then(st => { if (st === 'installed') { S.installState = 'installed'; toast('Installation en cours : Régul\'Loc apparaîtra dans vos applications.'); } else if (st === 'failed') toast('L\'installation a échoué. Réessayez depuis l\'app Claude.', 'ko'); refresh(); }).catch(() => toast('L\'installation doit se lancer depuis l\'application Claude pour ordinateur.', 'ko')),
+  'open-app': () => S.desk && S.desk.install.open && S.desk.install.open().catch(() => { }),
+  'imm-new': () => immForm(), 'imm-edit': el => immForm(S.imm.get(el.dataset.id)),
+  'imm-del': el => { const i = S.imm.get(el.dataset.id), n = [...S.baux.values()].filter(b => b.immeubleId === i.id).length; if (n) { toast(`Supprimez ou déplacez d'abord les ${n} lots de cet immeuble.`, 'ko'); return; } confirmBox('Supprimer l\'immeuble ?', `${i.nom} sera supprimé définitivement.`, 'Supprimer', () => removeColl('immeubles', S.imm, i.id), true); },
+  'lot-new': el => { if (!S.imm.size) return; lotForm(null, el.dataset.imm); }, 'lot-edit': el => lotForm(S.baux.get(el.dataset.id)), 'lot-swap': el => swapForm(S.baux.get(el.dataset.id)),
+  'lot-del': el => { const b = S.baux.get(el.dataset.id); confirmBox('Supprimer ce lot ?', `${b.ref} (${b.locataire || 'sans locataire'}) et ses dossiers de régularisation seront supprimés définitivement.`, 'Supprimer', () => { removeColl('baux', S.baux, b.id); [...S.dos.keys()].filter(k => k.startsWith(b.id + '__')).forEach(k => removeColl('dossiers', S.dos, k)); }, true); },
+  'prop-new': () => propForm(), 'prop-edit': el => el.dataset.id && propForm(S.prop.get(el.dataset.id)),
+  'prop-del': el => { const p = S.prop.get(el.dataset.id), n = [...S.baux.values()].filter(b => b.proprietaireId === p.id).length; if (n) { toast(`${p.nom} a ${n} lot(s) : changez d'abord leur propriétaire.`, 'ko'); return; } confirmBox('Supprimer ce propriétaire ?', `${p.nom} sera supprimé définitivement.`, 'Supprimer', () => removeColl('proprietaires', S.prop, p.id), true); },
+  'confirm-ok': () => { const f = S.confirmFn; S.confirmFn = null; closeModal(); f && f(); },
+  fst: el => { S.f.st = el.dataset.v; refresh(); },
+  'go-urg': () => { S.f.st = 'actifs'; },
+  dossier: el => openDossier(el.dataset.k),
+  relancer: el => { const v = viewByKey(el.dataset.k); if (v) openSend([v], v.prop, true, S.modal === 'dossier' ? v.key : null); },
+  regul: el => { const v = viewByKey(el.dataset.k); if (!v) return; const ret = S.modal === 'dossier' ? v.key : null; S.ret = null; openModal(`<h2 id="dlg-t">Marquer comme régularisé</h2><p class="sm">${esc(v.lot.locataire)} — ${esc(v.lot.ref)}, ${esc(v.imm.nom)}, exercice clos le ${fr(v.fin)}.${v.missing.length ? ` <b class="kotxt">Attention : ${v.missing.length} document(s) encore à demander.</b>` : ''}</p><form data-form="regul" data-k="${esc(v.key)}" class="imm"><label class="f">Date de la régularisation<input type="date" name="date" value="${TODAY()}" required></label><div class="acts"><button class="btn pri">Confirmer</button><button type="button" class="btn ghost" data-act="close">Annuler</button></div></form>`, 'regul'); S.ret = ret; },
+  unregul: () => { const v = curDos(); if (v) saveDos(v, { regularise: null }).then(() => drawDossier()); },
+  suspend: () => { const v = curDos(); if (v) saveDos(v, { suspendu: !v.suspendu }).then(() => drawDossier()); },
+  'doc-toggle': el => updDoc(el.dataset.d, d => { if (d.statut === 'recu') { d.statut = 'manquant'; delete d.date; delete d.source; } else { d.statut = 'recu'; d.date = TODAY(); } }),
+  'doc-del': el => { const v = curDos(); if (!v) return; saveDos(v, { docs: clone(v.docs).filter(d => d.id !== el.dataset.d) }).then(() => drawDossier()); },
+  'doc-unfile': el => updDoc(el.dataset.d, d => { const id = d.fileId; delete d.fileId; delete d.fileName; if (id && S.assets) S.assets.delete(id).catch(() => { }); }),
+  mode: el => saveSettings({ mode: el.dataset.v }).then(() => maybeAuto()),
+  'send-grp': el => { const g = groups(views(), 0)[+el.dataset.i]; if (g) openSend(g.items, g.prop, false); },
+  'send-all': () => sendAll(),
+  'send-all-go': el => runAll(el),
+  'send-go': async el => { const items = pendItems(); if (!items.length) return closeModal(); const prop = S.prop.get(S.pend.propId) || items[0].prop; const msg = $('#send-msg'); el.disabled = true; msg.textContent = 'Envoi en cours…';
+    try { const em = await sendItems(items, prop, S.pend.manual); toast(`Email envoyé à ${em.to}.`); closeModal(); refresh(); } catch (e) { msg.className = 'sm kotxt'; msg.textContent = e && e.code === 'no_email' ? 'Ce propriétaire n\'a pas d\'email.' : mcpMsg(e); el.disabled = false; } },
+  'copy-mail': () => { const items = pendItems(); if (!items.length) return; const em = buildEmail(items, S.prop.get(S.pend.propId) || items[0].prop); navigator.clipboard.writeText(`À : ${em.to}\nObjet : ${em.subject}\n\n${em.body}`).then(() => toast('Email copié.'), () => toast('Copie impossible : sélectionnez le texte à la main.', 'ko')); },
+  'mark-sent': async () => { const items = pendItems(); if (!items.length) return; const prop = S.prop.get(S.pend.propId) || items[0].prop; await recordSent(items, S.pend.manual, prop && prop.email || ''); toast('Relance notée comme envoyée.'); closeModal(); },
+  'tpl-reset': () => confirmBox('Revenir au modèle d\'origine ?', 'L\'objet, le message et les deux phrases reprendront leur texte d\'origine.', 'Rétablir', () => saveSettings({ sujet: DEF.sujet, corps: DEF.corps, phraseRelance: DEF.phraseRelance, phraseEcheance: DEF.phraseEcheance })),
+  'smtp-test': async () => { const m = window.__smtp || {}; if (!m.configured) { toast("Enregistrez d'abord la messagerie.", 'ko'); return; } toast('Envoi du test…'); const r = await window.regulocNative.send({ to: m.from || m.user, subject: "Test Régul'Loc", body: "Si vous lisez ce message, Régul'Loc peut envoyer les relances." }); toast(r.ok ? `Email de test envoyé à ${m.from || m.user}.` : 'Échec : ' + (r.message || 'envoi impossible'), r.ok ? '' : 'ko'); },
+  'flow-lot': el => lotForm(null, el.dataset.imm, el.dataset.prop, true),
+  'flow-prop': el => propForm(null, true, el.dataset.imm),
+  'flow-skip': el => lotForm(null, el.dataset.imm, '', true),
+  csv: () => csvModal(),
+  'csv-tpl': () => save('modele-import-regulloc.csv', '﻿' + CSV_HEAD + '\nRésidence Les Tilleuls;18 avenue Jean-Jaurès;copropriété;31/12;Cabinet Morel;Lot 14;T3 2e étage;Sophie Marchand;s.marchand@exemple.fr;01/09/2021;;M. et Mme Lefèvre;j.lefevre@exemple.fr;0600000000\n'),
+  'csv-copy': () => navigator.clipboard.writeText(CSV_HEAD).then(() => toast('Ligne des colonnes copiée : collez-la en A1 dans Excel.'), () => toast('Copie impossible.', 'ko')),
+  'csv-go': el => runCSV(el),
+  backup: () => save(`regulloc-sauvegarde-${TODAY()}.json`, JSON.stringify({ app: 'Regul\'Loc', version: 1, date: new Date().toISOString(), settings: S.settings, immeubles: [...S.imm.values()], proprietaires: [...S.prop.values()], baux: [...S.baux.values()], dossiers: [...S.dos.values()] }, null, 2)),
+  'export-cartes': () => { const V = views().filter(v => v.status !== 'regul'); const rows = [['Statut', 'Locataire', 'Lot', 'Immeuble', 'Propriétaire', 'Email propriétaire', 'Exercice début', 'Exercice fin', 'Échéance', 'Documents reçus', 'Documents à demander', 'Prochaine relance']].concat(V.map(v => [{ pret: 'Prêt', manquant: 'Documents manquants', ag: "Attente d'AG" }[v.status], v.lot.locataire, v.lot.ref, v.imm.nom, v.prop ? v.prop.nom : '', v.prop ? v.prop.email : '', fr(v.debut), fr(v.fin), fr(v.deadline), v.docs.filter(d => d.statut === 'recu').map(d => d.label).join(' / '), v.missing.map(d => d.label).join(' / '), v.next ? fr(v.next.date) : ''])); save(`cartes-a-reguler-${TODAY()}.csv`, '﻿' + rows.map(r => r.map(csvCell).join(';')).join('\n')); }
+};
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-act]'); if (!el) return;
+  const a = el.dataset.act; if (!ACT[a]) return;
+  if (el.tagName === 'BUTTON' || a === 'close') e.preventDefault();
+  if (a === 'go-urg') { ACT[a](el); return; }
+  ACT[a](el);
+});
+document.addEventListener('keydown', e => { if (e.key === 'Escape' && S.modal) closeModal(); });
+document.addEventListener('input', e => {
+  const el = e.target;
+  if (el.dataset.filter && el.type === 'search') { S.f[el.dataset.filter] = el.value; refresh(); }
+  if (el.closest && el.closest('[data-docsbox]')) el.form.dataset.touched = '1';
+  if (el.dataset.csvtext) { clearTimeout(el._t); el._t = setTimeout(() => el.value.trim() ? showPlan(el.value) : ($('#csv-plan').innerHTML = ''), 300); }
+});
+document.addEventListener('change', async e => {
+  const el = e.target;
+  if (el.dataset.filter && el.tagName === 'SELECT') { S.f[el.dataset.filter] = el.value; refresh(); return; }
+  if (el.dataset.ag) { const i = S.imm.get(el.dataset.ag); if (!i) return; const ag = { ...(i.ag || {}) }; if (el.value) ag[el.dataset.fin] = el.value; else delete ag[el.dataset.fin]; saveColl('immeubles', S.imm, { ...i, ag }).then(ok => ok && toast('Date d\'AG enregistrée.')); return; }
+  if (el.dataset.dfield) { const v = el.value; updDoc(el.dataset.d, d => { if (v) d[el.dataset.dfield] = v; else delete d[el.dataset.dfield]; }); return; }
+  if (el.dataset.dnotes) { const v = curDos(); if (v && el.value !== (v.rec && v.rec.notes || '')) saveDos(v, { notes: el.value }).then(ok => ok && toast('Notes enregistrées.')); return; }
+  if (el.dataset.dfile && el.files[0]) { const f = el.files[0], id = el.dataset.dfile; if (f.size > 20 * 1024 * 1024) { toast('Fichier trop lourd (20 Mo maximum).', 'ko'); return; } toast('Envoi du fichier…');
+    try { const r = await S.assets.upload(f); updDoc(id, d => { d.fileId = r.id; d.fileName = f.name; }); toast('Fichier joint au dossier.'); } catch (err) { toast('Le fichier n\'a pas pu être enregistré.', 'ko'); } return; }
+  if (el.dataset.csvfile && el.files[0]) { const buf = await el.files[0].arrayBuffer(); let txt; try { txt = new TextDecoder('utf-8', { fatal: true }).decode(buf); } catch (err) { txt = new TextDecoder('windows-1252').decode(buf); } showPlan(txt); return; }
+  if (el.dataset.sync) { const form = el.form;
+    if (el.dataset.sync === 'cloture') { form.querySelector('[data-autre]').hidden = el.value !== 'autre'; const s = form.querySelector('[data-suivi]'); const keep = s.querySelector('option[value=keep]'); s.innerHTML = suiviOpts(el.value === 'autre' ? `${pad(form.cm.value || 12)}-${pad(form.cj.value || 31)}` : el.value, !!keep); }
+    if (el.dataset.sync === 'type' && !form.dataset.touched) form.querySelectorAll('[name=dp]').forEach(c => { c.checked = DEF_DOCS[el.value].some(t => t.k === c.value); });
+    if (el.dataset.sync === 'prop') form.querySelector('[data-newprop]').hidden = el.value !== '__new';
+    if (el.dataset.sync === 'limm') form.querySelector('[data-lotdocs]').innerHTML = lotDocsList(S.imm.get(el.value), null);
+    if (el.dataset.sync === 'vacant') form.querySelector('[data-tenant]').hidden = el.checked;
+  }
+});
+const FORMS = {
+  imm(fd, form) {
+    const id = form.dataset.id || uid(), old = S.imm.get(id) || {};
+    let cl = fd.get('cloture');
+    if (cl === 'autre') { const j = +fd.get('cj'), m = +fd.get('cm'); if (!(j >= 1 && j <= 31 && m >= 1 && m <= 12)) return formErr(form, 'Indiquez un jour et un mois de clôture valides.'); cl = `${pad(m)}-${pad(j)}`; }
+    const sv = fd.get('suivi'); let suivi = old.suiviDepuis;
+    if (sv !== 'keep' || !suivi || old.cloture !== cl) { let e = lastClosed(cl, TODAY()); for (let i = 0; i < (+sv || 0); i++) e = prevEnd(e, cl); suivi = e; }
+    const docs = []; [...PRESETS.filter(p => fd.getAll('dp').includes(p.k)), ...parseDocs(fd.get('docs'))].forEach(t => { if (!docs.some(x => x.k === t.k)) docs.push(t); });
+    saveColl('immeubles', S.imm, { ...old, id, nom: fd.get('nom').trim(), adresse: fd.get('adresse').trim(), type: fd.get('type'), syndic: fd.get('syndic').trim(), cloture: cl, suiviDepuis: suivi, docs, ag: old.ag || {}, createdAt: old.createdAt || TODAY() });
+    closeModal(); if (old.nom) toast('Immeuble modifié.'); else { toast('Immeuble créé. Étape suivante : le propriétaire.'); propForm(null, true, id); }
+  },
+  lot(fd, form) {
+    const id = form.dataset.id || uid(), old = S.baux.get(id) || {};
+    const vacant = fd.get('vacant') === 'on', loc = vacant ? '' : String(fd.get('locataire') || '').trim();
+    if (!vacant && !loc) return formErr(form, 'Indiquez le locataire, ou cochez « Lot vacant ».');
+    let pid = fd.get('prop');
+    if (pid === '__new') { const nom = fd.get('pnom').trim(); if (!nom) return formErr(form, 'Indiquez le nom du nouveau propriétaire.'); pid = uid(); saveColl('proprietaires', S.prop, { id: pid, nom, email: fd.get('pemail').trim(), tel: fd.get('ptel').trim(), adresse: '', notes: '', createdAt: TODAY() }); }
+    const entree = vacant ? '' : fd.get('entree'), sortie = vacant ? '' : fd.get('sortie');
+    if (entree && sortie && sortie < entree) return formErr(form, 'La date de sortie est avant la date d\'entrée.');
+    const imm = S.imm.get(fd.get('imm')), checked = fd.getAll('don');
+    const docsOff = imm ? immDocs(imm).map(t => t.k).filter(k => !checked.includes(k)) : [];
+    const docsPlus = String(fd.get('dplus') || '').split('\n').map(x => x.trim()).filter(Boolean);
+    saveColl('baux', S.baux, { ...old, id, immeubleId: fd.get('imm'), ref: fd.get('ref').trim(), description: fd.get('description').trim(), proprietaireId: pid, locataire: loc, email: vacant ? '' : fd.get('email').trim(), entree, sortie, adresse2: vacant ? '' : fd.get('adresse2').trim(), docsOff, docsPlus, createdAt: old.createdAt || TODAY() });
+    closeModal(); toast(old.ref ? 'Lot modifié.' : vacant ? 'Lot vacant ajouté.' : 'Lot ajouté.');
+    if (form.dataset.flow) flowAfterLot(fd.get('imm'), pid);
+  },
+  swap(fd, form) {
+    const b = S.baux.get(form.dataset.id); if (!b) return closeModal();
+    const sortie = fd.get('sortie'), entree = fd.get('entree');
+    if (b.entree && sortie < b.entree) return formErr(form, 'La date de sortie est avant l\'entrée de l\'ancien locataire.');
+    if (fd.get('locataire').trim() && entree < sortie) return formErr(form, 'Le nouveau locataire entre avant la sortie de l\'ancien.');
+    saveColl('baux', S.baux, { ...b, sortie, adresse2: fd.get('adresse2').trim() });
+    saveColl('baux', S.baux, { id: uid(), immeubleId: b.immeubleId, ref: b.ref, description: b.description || '', proprietaireId: b.proprietaireId || '', locataire: fd.get('locataire').trim(), email: fd.get('email').trim(), entree: fd.get('locataire').trim() ? entree : '', sortie: '', adresse2: '', docsOff: b.docsOff || [], docsPlus: b.docsPlus || [], createdAt: TODAY() });
+    closeModal(); toast('Changement de locataire enregistré.');
+  },
+  prop(fd, form) {
+    const id = form.dataset.id || uid(), old = S.prop.get(id) || {};
+    saveColl('proprietaires', S.prop, { ...old, id, nom: fd.get('nom').trim(), email: fd.get('email').trim(), tel: fd.get('tel').trim(), adresse: fd.get('adresse').trim(), notes: fd.get('notes').trim(), createdAt: old.createdAt || TODAY() });
+    closeModal(); toast(old.nom ? 'Propriétaire modifié.' : 'Propriétaire ajouté.');
+    if (form.dataset.flow) lotForm(null, form.dataset.imm, id, true);
+  },
+  regul(fd, form) { const v = viewByKey(form.dataset.k); if (!v) return closeModal(); saveDos(v, { regularise: { date: fd.get('date') } }); closeModal(); toast('Régularisation notée.'); },
+  'doc-add'(fd, form) { const v = curDos(); const l = fd.get('label').trim(); if (!v || !l) return; const docs = clone(v.docs); docs.push({ id: hash(l + Date.now()), label: l, statut: 'manquant' }); saveDos(v, { docs }).then(() => drawDossier()); },
+  appel(fd, form) { const v = curDos(); if (!v) return; const rel = clone(v.relances); rel.push({ date: TODAY(), at: new Date().toISOString(), type: 'appel', note: fd.get('note').trim() }); saveDos(v, { relances: rel }).then(() => drawDossier()); },
+  scenario(fd, form) {
+    const o = [0, +fd.get('o1'), +fd.get('o2'), +fd.get('o3')];
+    if (!(o[1] < o[2] && o[2] < o[3])) return formErr(form, 'Les relances doivent être de plus en plus éloignées (relance 1 < relance 2 < relance 3).');
+    saveSettings({ delai: +fd.get('delai'), offsets: o, echeanceJours: +fd.get('ech'), pauseAppel: +fd.get('pause'), sujet: fd.get('sujet'), corps: fd.get('corps'), phraseRelance: fd.get('pr'), phraseEcheance: fd.get('pe') }).then(ok => ok && toast('Scénario enregistré.'));
+  },
+  async smtp(fd, form) { const v = Object.fromEntries(fd.entries()); window.__smtp = await window.regulocNative.smtpSet(v); S.gmail = 'ok'; S.autoBlocked = false; toast('Messagerie enregistrée.'); refresh(); maybeAuto(); },
+  agence(fd) { saveSettings({ agence: fd.get('agence').trim(), signature: fd.get('signature') }).then(ok => ok && toast('Paramètres enregistrés.')); }
+};
+document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); const fn = FORMS[f.dataset.form]; if (fn) fn(new FormData(f), f); });
+
+/* ---------- navigation ---------- */
+const VIEWS = ['tableau', 'cartes', 'immeubles', 'lots', 'proprietaires', 'relances', 'parametres'];
+function route() { const h = location.hash.slice(1); const v = VIEWS.includes(h) ? h : 'tableau'; const changed = v !== S.view; S.view = v; CACHE = null; draw(); if (changed) { window.scrollTo(0, 0); $('#main').focus({ preventScroll: true }); } }
+addEventListener('hashchange', route);
+
+/* ---------- icône de l'app ---------- */
+function drawIcon() {
+  const c = document.createElement('canvas'); c.width = c.height = 256; const x = c.getContext('2d');
+  x.fillStyle = '#0E3A44'; x.beginPath(); x.roundRect ? x.roundRect(0, 0, 256, 256, 56) : x.rect(0, 0, 256, 256); x.fill();
+  x.strokeStyle = '#F2E040'; x.lineWidth = 16; x.lineJoin = 'round'; x.lineCap = 'round';
+  x.beginPath(); x.moveTo(52, 118); x.lineTo(128, 56); x.lineTo(204, 118); x.stroke();
+  x.beginPath(); x.moveTo(72, 106); x.lineTo(72, 204); x.lineTo(184, 204); x.lineTo(184, 106); x.stroke();
+  x.fillStyle = '#FFFFFF'; x.font = '800 92px "Plus Jakarta Sans", Inter, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillText('R', 128, 160);
+  return c.toDataURL('image/png');
+}
+
+/* ---------- démarrage ---------- */
+const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
+route();
+S.inApp = true;
+(async () => {
+  use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
+  use('assets').then(a => { S.assets = a; refresh(); });
+  use('downloads').then(d => { S.dl = d; refresh(); });
+  use('desktop').then(async d => { S.desk = d; if (d && d.app && d.app.dock) { S.inApp = true; document.fonts.ready.then(() => d.app.dock.setIcon(drawIcon())).catch(() => { }); } else if (d && d.install) S.installState = await d.install.state().catch(() => 'unavailable'); refresh(); });
+  const db = await use('db');
+  S.db = db; S.boot = false;
+  if (!db) { S.err = 'nodb'; refresh(); return; }
+  const timer = setTimeout(() => { S.slow = true; refresh(); }, 10000);
+  const seen = (k, conf) => { S.got[k] = true; if (conf) S.conf[k] = true; if (KEYS.every(x => S.conf[x])) { clearTimeout(timer); if (S.slow) S.slow = false; maybeAuto(); } refresh(); };
+  const fail = k => e => { clearTimeout(timer); S.err = e && e.code || 'unavailable'; S.got[k] = true; refresh(); };
+  db.doc('settings/main').onSnapshot(s => { S.settings = { ...DEF, ...(s.exists ? clone(s.data()) : {}) }; seen('settings', !s.metadata.fromCache); }, fail('settings'));
+  const coll = (name, map) => db.collection(name).onSnapshot(q => { map.clear(); q.docs.forEach(d => map.set(d.id, { ...clone(d.data()), id: d.id })); seen(name, !q.metadata.fromCache); }, fail(name));
+  coll('immeubles', S.imm); coll('proprietaires', S.prop); coll('baux', S.baux); coll('dossiers', S.dos);
+  setInterval(() => { refresh(); maybeAuto(); }, 600000);
+})();
+}
+</script>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</body>
+</html>

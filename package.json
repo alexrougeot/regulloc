@@ -1,0 +1,47 @@
+{
+  "name": "regulloc",
+  "version": "1.0.0",
+  "description": "R\u00e9gul'Loc \u2013 suivi des r\u00e9gularisations de charges, Gestimmloc",
+  "author": "Gestimmloc",
+  "main": "main.js",
+  "scripts": {
+    "start": "electron .",
+    "dist": "electron-builder --win nsis --x64"
+  },
+  "build": {
+    "appId": "fr.gestimmloc.regulloc",
+    "productName": "R\u00e9gul'Loc",
+    "files": [
+      "main.js",
+      "preload.js",
+      "web/**",
+      "icon.png",
+      "package.json"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "icon.png",
+      "signAndEditExecutable": false
+    },
+    "nsis": {
+      "oneClick": true,
+      "perMachine": false,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "R\u00e9gul'Loc"
+    },
+    "directories": {
+      "output": "dist"
+    },
+    "extraResources": [
+      "icon.ico"
+    ]
+  },
+  "dependencies": {
+    "nodemailer": "^10.6.2"
+  },
+  "devDependencies": {
+    "electron": "^45.6.0",
+    "electron-builder": "^26.18.0"
+  }
+}
