@@ -193,7 +193,7 @@ const nextEnd = (cl, t) => { const y = +t.slice(0, 4); let e = endOn(y, cl); if 
 const deadlineOf = debut => `${+debut.slice(0, 4) + 1}-12-31`;
 const yearsLabel = (a, b) => a.slice(0, 4) === b.slice(0, 4) ? a.slice(0, 4) : `${a.slice(0, 4)}-${b.slice(2, 4)}`;
 const parseDate = s => { s = String(s || '').trim(); let m; if ((m = s.match(/^(\d{4})-(\d{1,2})-(\d{1,2})$/))) return `${m[1]}-${pad(m[2])}-${pad(m[3])}`; if ((m = s.match(/^(\d{1,2})[\/.-](\d{1,2})[\/.-](\d{2,4})$/))) { const y = m[3].length === 2 ? '20' + m[3] : m[3]; return `${y}-${pad(m[2])}-${pad(m[1])}`; } return ''; };
-const trackedEnds = (imm, t) => { const last = lastClosed(imm.cloture, t); const from = imm.suiviDepuis && imm.suiviDepuis <= last ? imm.suiviDepuis : last; const out = []; let e = last; while (e >= from && out.length < 4) { out.push(e); e = prevEnd(e, imm.cloture); } return out.reverse(); };
+const trackedEnds = (imm, t) => { if (imm.cloture === '12-31') return [nextEnd(imm.cloture, t)]; const last = lastClosed(imm.cloture, t); const from = imm.suiviDepuis && imm.suiviDepuis <= last ? imm.suiviDepuis : last; const out = []; let e = last; while (e >= from && out.length < 4) { out.push(e); e = prevEnd(e, imm.cloture); } return out.reverse(); };
 
 /* ---------- constantes ---------- */
 const TYPES = { copro: 'Copropriété', mono: 'Monopropriété', maison: 'Maison individuelle' };
@@ -408,7 +408,7 @@ function vTableau() {
   const prio = act.slice().sort((a, b) => a.deadline.localeCompare(b.deadline) || ({ pret: 0, manquant: 1, ag: 2 }[a.status] - { pret: 0, manquant: 1, ag: 2 }[b.status])).slice(0, 6);
   const upcoming = [...S.imm.values()].filter(i => i.cloture).map(i => ({ i, e: nextEnd(i.cloture, t) })).filter(x => diff(t, x.e) <= 120);
   const upG = new Map(); upcoming.forEach(x => { upG.set(x.e, (upG.get(x.e) || 0) + 1); });
-  const agMissing = [...S.imm.values()].filter(i => i.type === 'copro' && i.cloture && !(i.ag || {})[lastClosed(i.cloture, t)]).length;
+  const agMissing = [...S.imm.values()].filter(i => i.type === 'copro' && i.cloture && !(i.ag || {})[trackedEnds(i, t).slice(-1)[0]]).length;
   return `<div class="head"><div><p class="mut sm">${esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p><h1>Tableau de bord</h1></div><div class="row"><a class="btn pri" href="#cartes">Voir les cartes à réguler</a></div></div>
   ${alert}
   <section class="grid" aria-label="Chiffres clés">
@@ -1063,7 +1063,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 5;
+const APP_VERSION = 6;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
