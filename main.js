@@ -45,7 +45,7 @@ ipcMain.handle('dl:save', async (_, filename, data) => {
 });
 
 const webVersion = d => { try { return +JSON.parse(fs.readFileSync(path.join(d, 'version.json'), 'utf8')).version || 0; } catch (e) { return 0; } };
-async function checkUpdate() {
+async function checkUpdate(force) {
   try {
     const cur = Math.max(webVersion(U('web')), webVersion(path.join(__dirname, 'web')));
     const r = await net.fetch(UPDATE_BASE + 'version.json?t=' + Date.now(), { cache: 'no-store' }); if (!r.ok) return;
@@ -54,9 +54,10 @@ async function checkUpdate() {
     for (const n of ['index.html', 'shim.js']) { const x = await net.fetch(UPDATE_BASE + n + '?t=' + Date.now(), { cache: 'no-store' }); if (!x.ok) return; const t = await x.text(); if (t.length < 2000 || (n === 'index.html' && !t.includes('</html>'))) return; fs.writeFileSync(path.join(tmp, n), t); }
     fs.writeFileSync(path.join(tmp, 'version.json'), JSON.stringify({ version: +v.version }));
     fs.rmSync(U('web'), { recursive: true, force: true }); fs.renameSync(tmp, U('web'));
-    if (win && (!win.isVisible() || !win.isFocused())) win.webContents.reloadIgnoringCache();
+    if (!force && win && (!win.isVisible() || !win.isFocused())) win.webContents.reloadIgnoringCache();
   } catch (e) { }
 }
+ipcMain.handle('update:now', async () => { await Promise.race([checkUpdate(true), new Promise(r => setTimeout(r, 15000))]); if (win) win.webContents.reloadIgnoringCache(); return Math.max(webVersion(U('web')), webVersion(path.join(__dirname, 'web'))); });
 function showWin() { if (!win) return createWin(); win.show(); win.focus(); }
 function createWin() {
   win = new BrowserWindow({ width: 1440, height: 920, minWidth: 900, minHeight: 600, show: !hidden, autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'), title: "Régul'Loc", backgroundColor: '#F3F5F6',
@@ -71,7 +72,7 @@ function openLink(url) {
   const m = url.match(/^app:\/\/regulloc\/_blob\/([^?#]+)/);
   if (m) shell.openPath(path.join(FILES(), path.basename(decodeURIComponent(m[1])))); else if (/^https?:/.test(url)) shell.openExternal(url);
 }
-app.whenReady().then(() => {
+app.whenReady().then(async () => {
   protocol.handle('app', req => {
     const u = new URL(req.url); let f;
     if (u.pathname.startsWith('/_blob/')) { const id = path.basename(decodeURIComponent(u.pathname.slice(7))); f = id === LOGO_ID ? path.join(__dirname, 'web', 'logo.jpg') : path.join(FILES(), id); }
@@ -84,9 +85,11 @@ app.whenReady().then(() => {
   app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] });
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
   tray.setToolTip("Régul'Loc — les relances partent automatiquement");
-  tray.setContextMenu(Menu.buildFromTemplate([{ label: "Ouvrir Régul'Loc", click: showWin }, { label: 'Quitter (arrête les relances automatiques)', click: () => { quitting = true; app.quit(); } }]));
+  tray.setContextMenu(Menu.buildFromTemplate([{ label: "Ouvrir Régul'Loc", click: showWin }, { label: 'Mettre à jour', click: async () => { await checkUpdate(true); showWin(); win.webContents.reloadIgnoringCache(); } }, { label: 'Quitter (arrête les relances automatiques)', click: () => { quitting = true; app.quit(); } }]));
   tray.on('click', showWin);
+  await Promise.race([checkUpdate(true), new Promise(r => setTimeout(r, 4000))]);
   createWin();
+  win.webContents.on('before-input-event', (e, i) => { if (i.type === 'keyDown' && (i.key === 'F5' || (i.control && i.key.toLowerCase() === 'r'))) { win.webContents.reloadIgnoringCache(); e.preventDefault(); } });
   setTimeout(checkUpdate, 5000); setInterval(checkUpdate, 3 * 3600 * 1000);
 });
 app.on('before-quit', () => { quitting = true; });

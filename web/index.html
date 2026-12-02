@@ -379,7 +379,7 @@ function drawSide() {
     camp.innerHTML = `<span>Exercices suivis</span><b>${r} / ${V.length} régularisés</b><div class="bar"><i style="width:${(r / V.length * 100).toFixed(1)}%;background:#5FB8A8"></i></div><span>${p} prêts · ${m} en attente</span>`;
   } else camp.hidden = true;
   const inst = $('#inst');
-  inst.innerHTML = S.inApp ? '' : S.installState === 'available' ? `<button class="btn" data-act="install">Installer sur mon ordinateur</button>` : S.installState === 'installed' && S.desk && S.desk.install.open ? `<button class="btn" data-act="open-app">Ouvrir l'app installée</button>` : '';
+  inst.innerHTML = S.inApp ? '<button class="btn" data-act="refresh">↻ Actualiser / mettre à jour</button>' : S.installState === 'available' ? `<button class="btn" data-act="install">Installer sur mon ordinateur</button>` : S.installState === 'installed' && S.desk && S.desk.install.open ? `<button class="btn" data-act="open-app">Ouvrir l'app installée</button>` : '';
 }
 
 /* ---------- vue : tableau de bord ---------- */
@@ -947,6 +947,7 @@ const ACT = {
   'flow-lot': el => lotForm(null, el.dataset.imm, el.dataset.prop, true),
   'flow-prop': el => propForm(null, true, el.dataset.imm),
   'flow-skip': el => lotForm(null, el.dataset.imm, '', true),
+  refresh: async () => { toast('Recherche de mise à jour…'); try { await window.regulocNative.refresh(); } catch (e) { location.reload(); } },
   csv: () => csvModal(),
   'csv-tpl': () => save('modele-import-regulloc.csv', '﻿' + CSV_HEAD + '\nRésidence Les Tilleuls;18 avenue Jean-Jaurès;copropriété;31/12;Cabinet Morel;Lot 14;T3 2e étage;Sophie Marchand;s.marchand@exemple.fr;01/09/2021;;M. et Mme Lefèvre;j.lefevre@exemple.fr;0600000000\n'),
   'csv-copy': () => navigator.clipboard.writeText(CSV_HEAD).then(() => toast('Ligne des colonnes copiée : collez-la en A1 dans Excel.'), () => toast('Copie impossible.', 'ko')),
@@ -1062,7 +1063,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 4;
+const APP_VERSION = 5;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
