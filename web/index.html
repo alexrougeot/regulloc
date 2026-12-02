@@ -827,7 +827,7 @@ function planFrom(rows, hdr, map, fixed) {
   const immBy = new Map([...S.imm.values()].map(i => [norm(i.nom), i.id]));
   const propBy = new Map(); [...S.prop.values()].forEach(p => { if (p.email) propBy.set('e:' + p.email.toLowerCase(), p.id); propBy.set('n:' + norm(p.nom), p.id); });
   const exist = new Set([...S.baux.values()].map(b => [b.immeubleId, norm(b.ref), norm(b.locataire)].join('|')));
-  const newImm = [], newProp = [], newLots = [], errs = []; const t = TODAY(); const carry = {};
+  const newImm = [], newProp = [], newLots = [], errs = [], updProp = []; const t = TODAY(); const carry = {};
   rows.slice(hdr + 1).forEach((r, n) => {
     if (!r.some(c => cellStr(c))) return;
     const line = hdr + n + 2;
@@ -844,6 +844,7 @@ function planFrom(rows, hdr, map, fixed) {
       newImm.push({ id: immId, nom, adresse: g(r, 'adresse'), type, syndic: g(r, 'syndic'), cloture: cl, suiviDepuis: lastClosed(cl, t), docs: DEF_DOCS[type], ag: {}, createdAt: t }); }
     let propId = '';
     if (pn || pe) { propId = (pe && propBy.get('e:' + pe)) || (pn && propBy.get('n:' + norm(pn))) || '';
+      const ex = propId && S.prop.get(propId); if (ex && pe && !ex.email && !updProp.some(u => u.id === propId)) updProp.push({ ...ex, email: pe, tel: ex.tel || pt });
       if (!propId) { propId = uid(); newProp.push({ id: propId, nom: pn || pe, email: pe, tel: pt, adresse: '', notes: '', createdAt: t }); if (pe) propBy.set('e:' + pe, propId); if (pn) propBy.set('n:' + norm(pn), propId); } }
     let loc = g(r, 'locataire'); if (['vacant', 'vacante', 'libre', 'vide'].includes(norm(loc))) loc = '';
     const key = [immId, norm(ref), norm(loc)].join('|');
@@ -851,7 +852,7 @@ function planFrom(rows, hdr, map, fixed) {
     exist.add(key);
     newLots.push({ id: uid(), immeubleId: immId, ref, description: g(r, 'description'), proprietaireId: propId, locataire: loc, email: loc ? g(r, 'email_locataire') : '', entree: loc ? parseDate(g(r, 'entree')) : '', sortie: loc ? parseDate(g(r, 'sortie')) : '', adresse2: '', docsOff: [], docsPlus: [], createdAt: t });
   });
-  return { newImm, newProp, newLots, errs };
+  return { newImm, newProp, newLots, errs, updProp };
 }
 function csvModal() {
   openModal(`<h2 id="dlg-t">Importer vos lots</h2>
@@ -881,10 +882,10 @@ function updPlan() { const I = S.imp; if (!I) return; const P = planFrom(I.rows,
 function showPlan(P) {
   const box = $('#csv-plan'); if (!box) return;
   if (P.err) { box.innerHTML = `<p class="kotxt sm" role="alert">${esc(P.err)}</p>`; return; }
-  box.innerHTML = `<div class="note"><b>${P.newLots.length} lot${P.newLots.length > 1 ? 's' : ''}</b>, ${P.newImm.length} nouvel${P.newImm.length > 1 ? 's' : ''} immeuble${P.newImm.length > 1 ? 's' : ''} et ${P.newProp.length} nouveau${P.newProp.length > 1 ? 'x' : ''} propriétaire${P.newProp.length > 1 ? 's' : ''} vont être créés.${P.newImm.length ? ' Vérifiez ensuite le type et la date de clôture des immeubles créés.' : ''}</div>
+  box.innerHTML = `<div class="note"><b>${P.newLots.length} lot${P.newLots.length > 1 ? 's' : ''}</b>, ${P.newImm.length} nouvel${P.newImm.length > 1 ? 's' : ''} immeuble${P.newImm.length > 1 ? 's' : ''} et ${P.newProp.length} nouveau${P.newProp.length > 1 ? 'x' : ''} propriétaire${P.newProp.length > 1 ? 's' : ''} vont être créés.${P.updProp.length ? ` ${P.updProp.length} propriétaire${P.updProp.length > 1 ? 's' : ''} déjà enregistré${P.updProp.length > 1 ? 's' : ''} recevr${P.updProp.length > 1 ? 'ont' : 'a'} leur email.` : ''}${P.newImm.length ? ' Vérifiez ensuite le type et la date de clôture des immeubles créés.' : ''}</div>
   ${P.errs.length ? `<ul class="xs mut">${P.errs.slice(0, 8).map(e => `<li>${esc(e)}</li>`).join('')}${P.errs.length > 8 ? `<li>… et ${P.errs.length - 8} autres remarques</li>` : ''}</ul>` : ''}
   <div class="prog" aria-hidden="true"><i id="pg"></i></div><p id="csv-msg" class="sm" role="status"></p>
-  <div class="acts"><button class="btn pri" data-act="csv-go" ${P.newLots.length || P.newImm.length || P.newProp.length ? '' : 'disabled'}>Importer</button></div>`;
+  <div class="acts"><button class="btn pri" data-act="csv-go" ${P.newLots.length || P.newImm.length || P.newProp.length || P.updProp.length ? '' : 'disabled'}>Importer</button></div>`;
 }
 async function readImportFile(file) {
   const name = file.name.toLowerCase(), buf = await file.arrayBuffer();
@@ -895,7 +896,7 @@ async function readImportFile(file) {
 }
 async function runCSV(btn) {
   const P = S.csv; if (!P) return; btn.disabled = true;
-  const jobs = [...P.newImm.map(o => ['immeubles', S.imm, o]), ...P.newProp.map(o => ['proprietaires', S.prop, o]), ...P.newLots.map(o => ['baux', S.baux, o])];
+  const jobs = [...P.newImm.map(o => ['immeubles', S.imm, o]), ...P.newProp.map(o => ['proprietaires', S.prop, o]), ...P.updProp.map(o => ['proprietaires', S.prop, o]), ...P.newLots.map(o => ['baux', S.baux, o])];
   let done = 0, fail = 0; const pg = $('#pg'), msg = $('#csv-msg');
   const worker = async () => { while (jobs.length) { const [c, m, o] = jobs.shift(); m.set(o.id, o); const b = { ...o }; delete b.id; let tries = 0, okw = false; while (!okw && tries < 4) { try { await S.db.doc(`${c}/${o.id}`).set(b); okw = true; } catch (e) { tries++; if (e && e.code === 'quota_exceeded') { jobs.length = 0; tries = 9; } else await new Promise(r => setTimeout(r, 800 * tries)); } } if (!okw) fail++; done++; if (pg) pg.style.width = (done / (done + jobs.length) * 100) + '%'; if (msg) msg.textContent = `${done} enregistrements…`; } };
   await Promise.all([worker(), worker(), worker()]);
@@ -1063,7 +1064,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 6;
+const APP_VERSION = 7;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
