@@ -744,7 +744,7 @@ function openFiche(lotId) {
   ${(() => { const P = []; for (const x of sameLot(b)) for (const q of (x.pieces || [])) P.push({ ...q, lotId: x.id, who: x.locataire }); P.sort((a, c) => (c.date || '').localeCompare(a.date || '')); return P.length ? `<div class="lst">${P.map(q => `<div class="drow"><div class="dl"><div><a href="/_blob/${encodeURIComponent(q.fileId)}" target="_blank" rel="noopener"><b class="sm">${esc(q.name)}</b></a><small class="xs mut" style="display:block">Ajouté le ${fr(q.date)}${q.who ? ' · ' + esc(q.who) : ''}</small></div></div><div class="dc"><button class="ib" data-act="piece-del" data-id="${esc(q.lotId)}" data-p="${esc(q.pid)}" aria-label="Supprimer ${esc(q.name)}" title="Supprimer">${IC.del}</button></div></div>`).join('')}</div>` : '<p class="mut sm">Aucun document ajouté pour l\'instant.</p>'; })()}
   <label class="btn pri" style="margin-top:8px;cursor:pointer;width:fit-content">+ Ajouter des documents<input type="file" multiple data-pfile="${esc(lotId)}" hidden></label></section>
   <section><h3>Historique des demandes au propriétaire</h3>${relRows(H, true)}</section>
-  <div class="acts" style="justify-content:flex-end">${S.dl ? `<button class="btn" data-act="fiche-csv" data-id="${esc(lotId)}">Exporter la fiche (CSV)</button>` : ''}<button class="btn ghost" data-act="close">Fermer</button></div>`, 'fiche', true);
+  <div class="acts" style="justify-content:flex-end"><button class="btn" data-act="lot-edit" data-id="${esc(lotId)}">Modifier le lot (eau, documents…)</button>${S.dl ? `<button class="btn" data-act="fiche-csv" data-id="${esc(lotId)}">Exporter la fiche (CSV)</button>` : ''}<button class="btn ghost" data-act="close">Fermer</button></div>`, 'fiche', true);
 }
 function openHistScope(kind, id) {
   const lots = [...S.baux.values()].filter(b => kind === 'prop' ? b.proprietaireId === id : b.immeubleId === id);
@@ -1384,7 +1384,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 24;
+const APP_VERSION = 25;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
