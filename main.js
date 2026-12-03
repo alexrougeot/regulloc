@@ -2,6 +2,7 @@ const { app, BrowserWindow, Tray, Menu, protocol, dialog, ipcMain, safeStorage, 
 const path = require('path'), fs = require('fs'), { pathToFileURL } = require('url');
 const nodemailer = require('nodemailer');
 protocol.registerSchemesAsPrivileged([{ scheme: 'app', privileges: { standard: true, secure: true, supportFetchAPI: true } }]);
+const EXE = process.env.PORTABLE_EXECUTABLE_FILE || process.execPath;
 const UPDATE_BASE = 'https://raw.githubusercontent.com/alexrougeot/regulloc/main/web/';
 const LOGO_ID = '429e2ad158ecdf16aeeb985b7fe2025d';
 const hidden = process.argv.includes('--hidden');
@@ -22,10 +23,10 @@ const readConf = () => { try { return JSON.parse(fs.readFileSync(CONF(), 'utf8')
 const getPass = c => { if (!c.pass) return ''; const b = Buffer.from(c.pass, 'base64'); try { return c.enc ? safeStorage.decryptString(b) : b.toString('utf8'); } catch (e) { return ''; } };
 const pub = c => ({ host: c.host || '', port: c.port || 587, user: c.user || '', from: c.from || '', fromName: c.fromName || '', hasPassword: !!c.pass, configured: !!(c.host && c.user && c.pass) });
 function transport(c) { const port = +c.port || 587; return nodemailer.createTransport({ host: c.host, port, secure: port === 465, requireTLS: port !== 465, auth: { user: c.user, pass: getPass(c) }, connectionTimeout: 20000, greetingTimeout: 20000, socketTimeout: 30000 }); }
-async function sendMail({ to, subject, body }) {
+async function sendMail({ to, subject, body, html, signature }) {
   const c = readConf(); if (!(c.host && c.user && c.pass)) { const e = new Error('Messagerie non configurée'); e.code = 'server_not_connected'; throw e; }
   const from = c.from || c.user;
-  return transport(c).sendMail({ from: c.fromName ? `"${c.fromName.replace(/"/g, '')}" <${from}>` : from, to, subject, text: body });
+  return transport(c).sendMail({ from: c.fromName ? `"${c.fromName.replace(/"/g, '')}" <${from}>` : from, to, subject, text: body, ...(html ? { html, attachments: signature ? [{ filename: 'signature.jpg', content: fs.readFileSync(path.join(__dirname, 'web', 'signature.jpg')), cid: 'signature' }] : [] } : {}) });
 }
 
 ipcMain.handle('load', () => { try { return JSON.parse(fs.readFileSync(DATA(), 'utf8')); } catch (e) { return {}; } });
@@ -81,8 +82,9 @@ app.whenReady().then(async () => {
   });
   backup();
   try { if (process.platform === 'win32' && app.isPackaged) { const lnk = path.join(app.getPath('desktop'), "Régul'Loc.lnk");
-    shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', { target: process.execPath, cwd: path.dirname(process.execPath), icon: path.join(process.resourcesPath, 'icon.ico'), iconIndex: 0, description: "Régul'Loc – Gestimmloc" }); } } catch (e) { }
-  app.setLoginItemSettings({ openAtLogin: true, args: ['--hidden'] });
+    fs.mkdirSync(U(), { recursive: true }); const ico = U('icon.ico'); fs.copyFileSync(path.join(process.resourcesPath, 'icon.ico'), ico);
+    shell.writeShortcutLink(lnk, fs.existsSync(lnk) ? 'replace' : 'create', { target: EXE, cwd: path.dirname(EXE), icon: ico, iconIndex: 0, description: "Régul'Loc – Gestimmloc" }); } } catch (e) { }
+  app.setLoginItemSettings({ openAtLogin: true, path: EXE, args: ['--hidden'] });
   tray = new Tray(nativeImage.createFromPath(path.join(__dirname, 'icon.png')).resize({ width: 16, height: 16 }));
   tray.setToolTip("Régul'Loc — les relances partent automatiquement");
   tray.setContextMenu(Menu.buildFromTemplate([{ label: "Ouvrir Régul'Loc", click: showWin }, { label: 'Mettre à jour', click: async () => { await checkUpdate(true); showWin(); win.webContents.reloadIgnoringCache(); } }, { label: 'Quitter (arrête les relances automatiques)', click: () => { quitting = true; app.quit(); } }]));

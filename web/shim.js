@@ -18,7 +18,7 @@
   };
   const mcp = {
     listTools: async () => ({ servers: [{ server: 'Gmail', tools: ['send_message'], authStatus: window.__smtp && window.__smtp.configured ? 'ok' : 'unknown' }] }),
-    callTool: async (server, tool, a) => { const r = await N.send({ to: (a.to || [])[0], subject: a.subject, body: a.body }); if (!r.ok) throw { code: r.code, message: r.message }; return {}; }
+    callTool: async (server, tool, a) => { const r = await N.send({ to: (a.to || [])[0], subject: a.subject, body: a.body, html: a.html, signature: a.signature }); if (!r.ok) throw { code: r.code, message: r.message }; return {}; }
   };
   const assets = { upload: async f => ({ id: await N.putFile(f.name, await f.arrayBuffer()) }), delete: id => N.delFile(id) };
   const downloads = { save: async ({ filename, data: d }) => { if (!await N.saveDialog(filename, d)) throw { code: 'declined' }; } };
