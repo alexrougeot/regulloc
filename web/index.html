@@ -217,7 +217,8 @@ const hash = s => { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0))
 const PRESETS = [{ k: 'decompte', l: 'Décompte de charges du syndic' }, { k: 'tf' }, { k: 'eau', l: "Facture ou relevé d'eau" }, { k: 'chauffage', l: 'Relevé de chauffage' }, { k: 'factures', l: 'Factures des charges récupérables (électricité des communs, entretien…)' }];
 const docLabel = t => t.k === 'tf' ? 'Avis de taxe foncière (TEOM)' : t.l;
 const immDocs = imm => imm.docs && imm.docs.length ? imm.docs : (DEF_DOCS[imm.type] || DEF_DOCS.copro);
-const docsFrom = (imm, a, b, lot) => { const off = (lot && lot.docsOff) || []; const out = immDocs(imm).filter(t => !off.includes(t.k) && !(t.k === 'decompte' && /gestimmloc/i.test(imm.syndic || ''))).map(t => t.k === 'tf' ? { id: 'tf', label: tfLabel(a, b), statut: 'manquant' } : { id: t.k, label: t.l, statut: 'manquant' }); for (const l of (lot && lot.docsPlus) || []) out.push({ id: hash(l), label: l, statut: 'manquant' }); return out; };
+const isGest = imm => /gestimmloc/i.test((imm && imm.syndic) || '');
+const docsFrom = (imm, a, b, lot) => { const off = (lot && lot.docsOff) || []; const out = immDocs(imm).filter(t => !off.includes(t.k)).map(t => t.k === 'tf' ? { id: 'tf', label: tfLabel(a, b), statut: 'manquant' } : t.k === 'decompte' && isGest(imm) ? { id: 'decompte', label: t.l + ' (Gestimmloc, à importer)', statut: 'manquant', interne: true } : { id: t.k, label: t.l, statut: 'manquant' }); for (const l of (lot && lot.docsPlus) || []) out.push({ id: hash(l), label: l, statut: 'manquant' }); return out; };
 const docsText = list => list.map(t => t.k === 'tf' ? 'Avis de taxe foncière (TEOM)' : t.l).join('\n');
 const parseDocs = txt => { const out = []; let tf = false; for (const raw of String(txt || '').split('\n')) { const l = raw.trim(); if (!l) continue; if (!tf && /taxe fonci|teom/i.test(l)) { tf = true; out.push({ k: 'tf' }); } else out.push({ k: hash(l), l }); } return out; };
 const initials = n => String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0].toUpperCase()).join('') || '?';
@@ -252,10 +253,12 @@ const relLabel = r => r.type === 'appel' ? 'Appel noté' : r.type === 'echeance'
 
 function makeView(imm, lot, fin, debut, t) {
   const key = `${lot.id}__${fin}`, rec = S.dos.get(key), prop = S.prop.get(lot.proprietaireId) || null;
-  const docs = rec && rec.docs ? rec.docs : docsFrom(imm, debut, fin, lot);
+  let docs = rec && rec.docs ? rec.docs : docsFrom(imm, debut, fin, lot);
+  if (isGest(imm)) docs = docs.map(d => d.id === 'decompte' && !d.interne ? { ...d, interne: true, label: d.label.replace(/ \(Gestimmloc, à importer\)$/, '') + ' (Gestimmloc, à importer)' } : d);
   const ag = (imm.ag || {})[fin] || '';
   const v = { key, imm, lot, prop, fin, debut, ag, rec, docs, relances: rec && rec.relances ? rec.relances : [], regul: rec && rec.regularise || null, suspendu: !!(rec && rec.suspendu), deadline: deadlineOf(debut), next: null, dueSeq: false, dueEch: false };
-  v.missing = docs.filter(d => d.statut !== 'recu');
+  v.missing = docs.filter(d => d.statut !== 'recu' && !d.interne);
+  v.intern = docs.filter(d => d.statut !== 'recu' && d.interne);
   v.status = v.regul ? 'regul' : !v.missing.length ? 'pret' : imm.type === 'copro' && (!ag || ag > t) ? 'ag' : 'manquant';
   if (v.status === 'manquant') { v.j0 = workday(addDays(imm.type === 'copro' ? ag : fin, S.settings.delai)); if (!v.suspendu) v.next = nextRelance(v, t); }
   const f = [], dl = diff(t, v.deadline);
@@ -266,6 +269,7 @@ function makeView(imm, lot, fin, debut, t) {
   if (v.status === 'manquant' && !(prop && prop.email)) f.push(['Email du propriétaire manquant', 'ko']);
   if (v.status === 'manquant' && seqOf(v.relances).length >= S.settings.offsets.length) f.push(['Toutes les relances envoyées · appel conseillé', 'wa']);
   if (v.suspendu && v.status === 'manquant') f.push(['Relances suspendues', 'ne']);
+  if (v.intern.length && v.status !== 'regul') f.push(['Décompte syndic Gestimmloc à importer', 'in']);
   v.flags = f;
   return v;
 }
@@ -343,10 +347,11 @@ const IC = {
   warn: '<svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" style="flex:none"><path d="M12 9v4M12 17h.01"/><path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0z"/></svg>',
   edit: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
   del: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 6h18M8 6V4h8v2M6 6l1 14h10l1-14"/></svg>',
+  fiche: '<svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/></svg>',
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
 };
 const dot = d => d.statut === 'recu' ? `<span class="dot ok">${IC.ok}</span>` : `<span class="dot ko">${IC.ko}</span>`;
-const docNote = d => d.statut === 'recu' ? `Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : 'À demander';
+const docNote = d => d.statut === 'recu' ? `Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : d.interne ? 'À importer depuis Gestimmloc (rien à demander au propriétaire)' : 'À demander';
 const sw = c => `<span class="sw" style="background:${c}"></span>`;
 const COL = { regul: '#0F6E7A', pret: '#5FB8A8', manq: '#F0A04B', ag: '#9CC3E6' };
 
@@ -439,7 +444,7 @@ function card(v) {
   <div class="addr"><b>${esc(v.imm.nom)}</b>${v.imm.adresse ? '<br>' + esc(v.imm.adresse) : ''}<br><span class="mut">Bailleur : ${esc(v.prop ? v.prop.nom : 'non renseigné')}</span></div>
   ${v.flags.length ? `<div class="row" style="gap:6px">${v.flags.map(f => pill(f[0], f[1])).join('')}</div>` : ''}
   <div class="foot"><p class="mut xs">${IC.clock} ${esc(footer(v))}</p><div class="acts">
-  <button class="btn pri sm" data-act="dossier" data-k="${esc(v.key)}">Ouvrir le dossier</button>
+  <button class="btn pri sm" data-act="dossier" data-k="${esc(v.key)}">Ouvrir le dossier</button><button class="ib" data-act="fiche" data-id="${esc(v.lot.id)}" aria-label="Fiche et historique" title="Fiche et historique">${IC.fiche}</button>
   ${v.status === 'manquant' && can ? `<button class="btn sm" data-act="relancer" data-k="${esc(v.key)}">Relancer</button>` : ''}
   ${v.status === 'pret' ? `<button class="btn sm" data-act="regul" data-k="${esc(v.key)}">Marquer régularisé</button>` : ''}
   </div></div></div>
@@ -475,7 +480,7 @@ function vImmeubles() {
   ${list.length ? list.map(i => {
     const ends = trackedEnds(i, t), ne = nextEnd(i.cloture, t);
     return `<section class="card imm"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>${esc(i.nom)}</h2><p class="mut sm">${esc(i.adresse || '')}${i.adresse ? ' · ' : ''}${TYPES[i.type] || ''}${i.syndic ? ' · Syndic : ' + esc(i.syndic) : ''} · ${nLots(i.id)} lot${nLots(i.id) > 1 ? 's' : ''} occupé${nLots(i.id) > 1 ? 's' : ''}${nVac(i.id) ? ` · ${nVac(i.id)} vacant${nVac(i.id) > 1 ? 's' : ''}` : ''}</p></div>
-    <div class="row" style="gap:4px"><span class="pill in">Clôture au ${frs(endOn(2025, i.cloture))}</span><button class="btn sm" data-act="lot-new" data-imm="${esc(i.id)}">+ Lot</button><button class="ib" data-act="imm-edit" data-id="${esc(i.id)}" aria-label="Modifier ${esc(i.nom)}">${IC.edit}</button><button class="ib" data-act="imm-del" data-id="${esc(i.id)}" aria-label="Supprimer ${esc(i.nom)}">${IC.del}</button></div></div>
+    <div class="row" style="gap:4px"><span class="pill in">Clôture au ${frs(endOn(2025, i.cloture))}</span><button class="btn sm" data-act="lot-new" data-imm="${esc(i.id)}">+ Lot</button><button class="ib" data-act="hist-imm" data-id="${esc(i.id)}" aria-label="Cartes et historique de ${esc(i.nom)}" title="Cartes et historique">${IC.fiche}</button><button class="ib" data-act="imm-edit" data-id="${esc(i.id)}" aria-label="Modifier ${esc(i.nom)}">${IC.edit}</button><button class="ib" data-act="imm-del" data-id="${esc(i.id)}" aria-label="Supprimer ${esc(i.nom)}">${IC.del}</button></div></div>
     ${ends.map(fin => { const deb = startOf(fin, i.cloture), L = V.filter(v => v.imm.id === i.id && v.fin === fin), c = k => L.filter(v => v.status === k).length;
       return `<div class="exo"><b class="sm">Exercice du ${fr(deb)} au ${fr(fin)}</b>${i.type === 'copro' ? `<label class="ag">AG / approbation des comptes <input type="date" data-ag="${esc(i.id)}" data-fin="${fin}" value="${esc((i.ag || {})[fin] || '')}"></label>` : ''}<span class="sm mut">${L.length} locataire${L.length > 1 ? 's' : ''} : ${c('regul')} régularisé${c('regul') > 1 ? 's' : ''}, ${c('pret')} prêt${c('pret') > 1 ? 's' : ''}, ${c('manquant')} en attente de documents${c('ag') ? `, ${c('ag')} en attente d'AG` : ''}</span><span class="pill ${diff(t, deadlineOf(deb)) <= 60 ? 'wa' : 'ne'}">Échéance ${fr(deadlineOf(deb))}</span></div>`; }).join('')}
     <p class="mut xs">Exercice en cours : clôture le ${fr(ne)} (dans ${diff(t, ne)} jours) · Documents demandés : ${esc(docsFrom(i, startOf(ends[ends.length - 1], i.cloture), ends[ends.length - 1]).map(d => d.label).join(', ') || 'aucun')}</p></section>`;
@@ -491,7 +496,7 @@ function vLots() {
   ${S.imm.size ? '' : '<p class="note">Ajoutez d\'abord un immeuble, ou importez un fichier : les immeubles qu\'il contient seront créés.</p>'}
   <div class="row"><select id="l-imm" data-filter="limm" aria-label="Immeuble" style="width:auto;max-width:260px"><option value="">Tous les immeubles</option>${[...S.imm.values()].sort((a, b) => a.nom.localeCompare(b.nom)).map(i => `<option value="${esc(i.id)}" ${f.limm === i.id ? 'selected' : ''}>${esc(i.nom)}</option>`).join('')}</select><input id="l-q" type="search" data-filter="lq" placeholder="Lot, locataire, propriétaire…" aria-label="Rechercher un lot" value="${esc(f.lq)}" style="width:260px"></div>
   ${L.length ? `<div class="card" style="padding:8px 10px"><div class="tbl"><table class="stack"><thead><tr><th>Lot</th><th>Immeuble</th><th>Locataire</th><th>Propriétaire</th><th>Bail</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${L.map(b => { const p = S.prop.get(b.proprietaireId), old = b.sortie && b.sortie < t;
-    return `<tr${old ? ' style="opacity:.6"' : ''}><td><b>${esc(b.ref)}</b>${b.description ? `<br><span class="mut xs">${esc(b.description)}</span>` : ''}</td><td>${esc((S.imm.get(b.immeubleId) || {}).nom || '—')}</td><td>${b.locataire ? esc(b.locataire) : '<span class="pill ne">Vacant</span>'}${b.email ? `<br><span class="mut xs">${esc(b.email)}</span>` : ''}</td><td>${p ? esc(p.nom) : '<span class="kotxt">Non renseigné</span>'}</td><td class="nw sm">${b.entree ? 'Depuis le ' + fr(b.entree) : '—'}${b.sortie ? `<br>Sorti le ${fr(b.sortie)}` : ''}</td><td class="nw"><button class="ib" data-act="lot-edit" data-id="${esc(b.id)}" aria-label="Modifier ${esc(b.ref)}">${IC.edit}</button>${b.sortie ? '' : !b.locataire ? `<button class="btn sm ghost" data-act="lot-edit" data-id="${esc(b.id)}">Ajouter un locataire</button>` : `<button class="btn sm ghost" data-act="lot-swap" data-id="${esc(b.id)}">Changer de locataire</button>`}<button class="ib" data-act="lot-del" data-id="${esc(b.id)}" aria-label="Supprimer ${esc(b.ref)}">${IC.del}</button></td></tr>`; }).join('')}</tbody></table></div></div>` : `<div class="empty">${S.baux.size ? 'Aucun lot ne correspond à la recherche.' : 'Aucun lot pour l\'instant.'}</div>`}`;
+    return `<tr${old ? ' style="opacity:.6"' : ''}><td><b>${esc(b.ref)}</b>${b.description ? `<br><span class="mut xs">${esc(b.description)}</span>` : ''}</td><td>${esc((S.imm.get(b.immeubleId) || {}).nom || '—')}</td><td>${b.locataire ? `<button type="button" class="btn sm ghost" data-act="fiche" data-id="${esc(b.id)}">${esc(b.locataire)}</button>` : '<span class="pill ne">Vacant</span>'}${b.email ? `<br><span class="mut xs">${esc(b.email)}</span>` : ''}</td><td>${p ? esc(p.nom) : '<span class="kotxt">Non renseigné</span>'}</td><td class="nw sm">${b.entree ? 'Depuis le ' + fr(b.entree) : '—'}${b.sortie ? `<br>Sorti le ${fr(b.sortie)}` : ''}</td><td class="nw"><button class="ib" data-act="fiche" data-id="${esc(b.id)}" aria-label="Carte et historique de ${esc(b.locataire || b.ref)}" title="Carte et historique">${IC.fiche}</button><button class="ib" data-act="lot-edit" data-id="${esc(b.id)}" aria-label="Modifier ${esc(b.ref)}">${IC.edit}</button>${b.sortie ? '' : !b.locataire ? `<button class="btn sm ghost" data-act="lot-edit" data-id="${esc(b.id)}">Ajouter un locataire</button>` : `<button class="btn sm ghost" data-act="lot-swap" data-id="${esc(b.id)}">Changer de locataire</button>`}<button class="ib" data-act="lot-del" data-id="${esc(b.id)}" aria-label="Supprimer ${esc(b.ref)}">${IC.del}</button></td></tr>`; }).join('')}</tbody></table></div></div>` : `<div class="empty">${S.baux.size ? 'Aucun lot ne correspond à la recherche.' : 'Aucun lot pour l\'instant.'}</div>`}`;
 }
 
 /* ---------- vue : propriétaires ---------- */
@@ -501,7 +506,7 @@ function vProps() {
   return `<div class="head"><div><h1>Propriétaires</h1><p class="sub">${S.prop.size} propriétaire${S.prop.size > 1 ? 's' : ''}. L'email sert aux relances automatiques.</p></div><button class="btn pri" data-act="prop-new">Ajouter un propriétaire</button></div>
   <input id="p-q" type="search" data-filter="pq" placeholder="Nom, email, téléphone…" aria-label="Rechercher un propriétaire" value="${esc(S.f.pq)}" style="max-width:320px">
   ${L.length ? `<div class="card" style="padding:8px 10px"><div class="tbl"><table class="stack"><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Lots</th><th>Documents à demander</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${L.map(p => { const nb = [...S.baux.values()].filter(b => b.proprietaireId === p.id).length, miss = V.filter(v => v.prop && v.prop.id === p.id && (v.status === 'manquant' || v.status === 'ag')).reduce((s, v) => s + v.missing.length, 0);
-    return `<tr><td><b>${esc(p.nom)}</b></td><td>${p.email ? esc(p.email) : '<span class="kotxt">À compléter</span>'}</td><td class="nw">${esc(p.tel || '')}</td><td class="n">${nb}</td><td class="n">${miss ? pill(miss, 'ko') : ''}</td><td class="nw"><button class="ib" data-act="prop-edit" data-id="${esc(p.id)}" aria-label="Modifier ${esc(p.nom)}">${IC.edit}</button><button class="ib" data-act="prop-del" data-id="${esc(p.id)}" aria-label="Supprimer ${esc(p.nom)}">${IC.del}</button></td></tr>`; }).join('')}</tbody></table></div></div>` : `<div class="empty">${S.prop.size ? 'Aucun résultat.' : 'Aucun propriétaire pour l\'instant. Vous pouvez aussi les créer en ajoutant un lot.'}</div>`}`;
+    return `<tr><td><b>${esc(p.nom)}</b></td><td>${p.email ? esc(p.email) : '<span class="kotxt">À compléter</span>'}</td><td class="nw">${esc(p.tel || '')}</td><td class="n">${nb}</td><td class="n">${miss ? pill(miss, 'ko') : ''}</td><td class="nw"><button class="ib" data-act="hist-prop" data-id="${esc(p.id)}" aria-label="Cartes et historique de ${esc(p.nom)}" title="Cartes et historique">${IC.fiche}</button><button class="ib" data-act="prop-edit" data-id="${esc(p.id)}" aria-label="Modifier ${esc(p.nom)}">${IC.edit}</button><button class="ib" data-act="prop-del" data-id="${esc(p.id)}" aria-label="Supprimer ${esc(p.nom)}">${IC.del}</button></td></tr>`; }).join('')}</tbody></table></div></div>` : `<div class="empty">${S.prop.size ? 'Aucun résultat.' : 'Aucun propriétaire pour l\'instant. Vous pouvez aussi les créer en ajoutant un lot.'}</div>`}`;
 }
 
 /* ---------- vue : demandes de documents ---------- */
@@ -530,7 +535,7 @@ function vDemandes() {
   <select data-filter="ddoc" aria-label="Document manquant" style="width:auto;max-width:280px"><option value="">Tous les documents manquants</option>${docs.map(d => `<option value="${esc(d)}" ${f.ddoc === d ? 'selected' : ''}>Manque : ${esc(d)}</option>`).join('')}</select>
   <input type="search" data-filter="dq" placeholder="Propriétaire, locataire, lot…" aria-label="Rechercher" value="${esc(f.dq || '')}" style="width:240px"></div>
   <div class="card" style="position:sticky;top:8px;z-index:5;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 16px"><span id="dem-n" class="sm" style="font-weight:600"></span><div class="acts"><button class="btn sm" data-act="dem-all">Tout cocher</button><button class="btn sm" data-act="dem-none">Tout décocher</button><button class="btn pri" id="dem-btn" data-act="dem-preview" disabled>Aperçu et envoi</button></div></div>
-  ${G.length ? G.map(g => { const can = g.prop && g.prop.email; return `<section class="card" style="gap:8px"><label class="ck" style="font-weight:700;font-size:15px"><input type="checkbox" data-demsel="${esc(g.id)}" ${S.dem.sel.has(g.id) && can ? 'checked' : ''} ${can ? '' : 'disabled'}>${esc(g.prop ? g.prop.nom : 'Propriétaire non renseigné')}<span class="mut sm" style="font-weight:400">${can ? esc(g.prop.email) : ''}</span>${can ? '' : '<span class="pill ko">Email manquant</span>'}</label>
+  ${G.length ? G.map(g => { const can = g.prop && g.prop.email; return `<section class="card" style="gap:8px"><label class="ck" style="font-weight:700;font-size:15px"><input type="checkbox" data-demsel="${esc(g.id)}" ${S.dem.sel.has(g.id) && can ? 'checked' : ''} ${can ? '' : 'disabled'}>${esc(g.prop ? g.prop.nom : 'Propriétaire non renseigné')}<span class="mut sm" style="font-weight:400">${can ? esc(g.prop.email) : ''}</span>${can ? '' : '<span class="pill ko">Email manquant</span>'}</label>${g.prop ? `<button class="ib" data-act="hist-prop" data-id="${esc(g.prop.id)}" title="Cartes et historique" aria-label="Cartes et historique">${IC.fiche}</button>` : ''}
   ${g.items.map(v => { const sent = v.relances.filter(r => r.type !== 'appel').slice(-1)[0]; return `<div style="padding:6px 0 6px 30px;border-top:1px solid var(--line)"><div class="sm"><b>${esc(v.lot.ref)}</b> · ${esc(v.imm.nom)} · ${esc(v.lot.locataire)} ${sent ? `<span class="pill wa">Déjà demandé le ${fr(sent.date)}</span>` : ''}</div><div class="row" style="gap:4px 16px">${v.missing.map(d => `<label class="ck sm"><input type="checkbox" data-demdoc="${esc(v.key + '|' + d.id)}" ${S.dem.off.has(v.key + '|' + d.id) ? '' : 'checked'}>${esc(d.label)}</label>`).join('')}</div></div>`; }).join('')}</section>`; }).join('') : '<div class="empty">Aucun document à demander : tout est reçu, ou aucun lot ne correspond au filtre.</div>'}`;
 }
 async function demPreview() {
@@ -606,6 +611,44 @@ function vParams() {
   <section class="card"><h2>Import et sauvegarde</h2><p class="sm mut">Importez vos lots depuis un fichier Excel enregistré au format CSV. Téléchargez régulièrement une sauvegarde complète de vos données.</p><div class="acts"><button class="btn" data-act="csv">Importer un fichier CSV</button>${S.dl ? '<button class="btn" data-act="backup">Télécharger une sauvegarde</button>' : ''}</div></section>`;
 }
 
+
+/* ---------- fiche locataire / historiques ---------- */
+function lotRecs(lotId) {
+  const m = new Map();
+  for (const r of S.dos.values()) if (r.lotId === lotId) m.set(r.id, r);
+  const out = [];
+  for (const r of m.values()) out.push({ key: r.id, fin: r.fin, debut: r.debut, rec: r });
+  for (const v of views()) if (v.lot.id === lotId && !m.has(v.key)) out.push({ key: v.key, fin: v.fin, debut: v.debut, rec: null, v });
+  return out.sort((a, b) => b.fin.localeCompare(a.fin));
+}
+function relHist(lotIds) {
+  const out = [];
+  for (const r of S.dos.values()) if (lotIds.has(r.lotId)) for (const x of (r.relances || [])) out.push({ ...x, lotId: r.lotId, fin: r.fin });
+  return out.sort((a, b) => (b.at || b.date).localeCompare(a.at || a.date));
+}
+const relRows = (L, showLot) => L.length ? `<ul class="tl">${L.map(r => { const b = S.baux.get(r.lotId); return `<li><span class="d">${fr(r.date)}</span><span>${esc(relLabel(r))}${showLot && b ? ' · ' + esc(b.ref) + (b.locataire ? ' (' + esc(b.locataire) + ')' : '') : ''} · exercice ${fr(r.fin)}${r.to ? ' · ' + esc(r.to) : ''}${r.note ? `<br><span class="mut xs">${esc(r.note)}</span>` : ''}</span></li>`; }).join('')}</ul>` : '<p class="mut sm">Aucune demande envoyée pour l\'instant.</p>';
+const docList = docs => (docs || []).map(d => `<div class="doc">${dot(d)}<div><span>${esc(d.label)}</span><small class="${d.statut === 'recu' ? 'mut' : 'kotxt'}">${esc(docNote(d))}${d.fileId ? ` · <a href="/_blob/${encodeURIComponent(d.fileId)}" target="_blank" rel="noopener">${esc(d.fileName || 'fichier')}</a>` : ''}</small></div></div>`).join('');
+function openFiche(lotId) {
+  const b = S.baux.get(lotId); if (!b) return;
+  const imm = S.imm.get(b.immeubleId) || {}, p = S.prop.get(b.proprietaireId);
+  const R = lotRecs(lotId), H = relHist(new Set([lotId]));
+  openModal(`<div class="who"><span class="av" style="width:52px;height:52px;font-size:18px">${esc(initials(b.locataire || b.ref))}</span><div><h2 id="dlg-t" style="font-size:22px">${b.locataire ? esc(b.locataire) : 'Lot vacant'}</h2><p class="mut sm">${esc(b.ref)}${b.description ? ' · ' + esc(b.description) : ''} — ${esc(imm.nom || '')}${imm.adresse ? ', ' + esc(imm.adresse) : ''}</p></div></div>
+  <p class="sm">Bailleur : <b>${esc(p ? p.nom : 'non renseigné')}</b>${p && p.email ? ' · ' + esc(p.email) : ''}${p && p.tel ? ' · ' + esc(p.tel) : ''}${imm.syndic ? ' · Syndic : ' + esc(imm.syndic) : ''}${b.entree ? `<br>Entré le ${fr(b.entree)}` : ''}${b.sortie ? ` · sorti le ${fr(b.sortie)}` : ''}${b.adresse2 ? `<br>Nouvelle adresse : ${esc(b.adresse2)}` : ''}</p>
+  <section><h3>Régularisations et documents</h3>${R.length ? R.map(x => { const rg = x.rec && x.rec.regularise, docs = rg && rg.docs ? rg.docs : (x.rec ? x.rec.docs : x.v.docs); const open = viewByKey(x.key);
+    return `<details class="card" style="padding:10px 14px;margin:6px 0"${rg ? '' : ' open'}><summary style="cursor:pointer"><b>Exercice du ${fr(x.debut)} au ${fr(x.fin)}</b> ${rg ? pill('Régularisé le ' + fr(rg.date), 'ok') : pill('En cours', 'wa')}</summary><div style="margin-top:8px">${docList(docs) || '<p class="mut sm">Aucun document.</p>'}${rg ? `<p class="xs mut">Archivé dans la fiche le ${fr(rg.at ? rg.at.slice(0, 10) : rg.date)}${rg.proprietaire ? ' · bailleur : ' + esc(rg.proprietaire.nom) : ''}</p>` : ''}${open ? `<div class="acts"><button class="btn sm" data-act="dossier" data-k="${esc(x.key)}">Ouvrir le dossier</button></div>` : ''}</div></details>`; }).join('') : '<p class="mut sm">Aucun exercice suivi pour ce lot.</p>'}</section>
+  <section><h3>Historique des demandes au propriétaire</h3>${relRows(H, false)}</section>
+  <div class="acts" style="justify-content:flex-end">${S.dl ? `<button class="btn" data-act="fiche-csv" data-id="${esc(lotId)}">Exporter la fiche (CSV)</button>` : ''}<button class="btn ghost" data-act="close">Fermer</button></div>`, 'fiche', true);
+}
+function openHistScope(kind, id) {
+  const lots = [...S.baux.values()].filter(b => kind === 'prop' ? b.proprietaireId === id : b.immeubleId === id);
+  const ent = kind === 'prop' ? S.prop.get(id) : S.imm.get(id); if (!ent) return;
+  const H = relHist(new Set(lots.map(b => b.id)));
+  openModal(`<h2 id="dlg-t">${kind === 'prop' ? 'Propriétaire' : 'Immeuble'} : ${esc(ent.nom)}</h2><p class="mut sm">${kind === 'prop' ? esc([ent.email, ent.tel].filter(Boolean).join(' · ')) : esc(ent.adresse || '')}</p>
+  <section><h3>Lots et cartes locataires</h3>${lots.length ? lots.sort((a, b) => String(a.ref).localeCompare(String(b.ref), 'fr', { numeric: true })).map(b => `<div class="drow"><div class="dl"><div><b class="sm">${esc(b.ref)}</b> <span class="mut sm">${kind === 'prop' ? esc((S.imm.get(b.immeubleId) || {}).nom || '') : esc((S.prop.get(b.proprietaireId) || {}).nom || '')}</span><small class="xs" style="display:block">${b.locataire ? esc(b.locataire) : 'Vacant'}</small></div></div><div class="dc"><button class="btn sm" data-act="fiche" data-id="${esc(b.id)}">Ouvrir la carte</button></div></div>`).join('') : '<p class="mut sm">Aucun lot.</p>'}</section>
+  <section><h3>Historique des demandes de documents</h3>${relRows(H, true)}</section>
+  <div class="acts" style="justify-content:flex-end"><button class="btn ghost" data-act="close">Fermer</button></div>`, 'fiche', true);
+}
+
 /* ---------- dossier ---------- */
 function openDossier(k) { S.dk = k; S.modal = 'dossier'; drawDossier(true); }
 function drawDossier(first) {
@@ -634,7 +677,7 @@ function drawDossier(first) {
   <section class="c2" style="display:flex;flex-direction:column;gap:10px"><h3>Notes</h3><textarea id="d-notes" data-dnotes="1" rows="5" aria-label="Notes du dossier" placeholder="Vos remarques sur ce dossier…">${esc(v.rec && v.rec.notes || '')}</textarea>
   <p class="xs mut">Rappels : envoyez au locataire le décompte par nature de charges un mois avant de régulariser ; les justificatifs restent à sa disposition pendant six mois après cet envoi.</p></section>
   </div>
-  <div class="acts" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px">${v.regul ? `<span class="sm mut" style="margin-right:auto">Régularisé le ${fr(v.regul.date)}</span><button class="btn" data-act="unregul">Annuler la régularisation</button>` : `<button class="btn ${v.status === 'pret' ? 'pri' : ''}" data-act="regul" data-k="${esc(v.key)}">Marquer comme régularisé</button>`}<button class="btn ghost" data-act="close">Fermer</button></div>
+  <div class="acts" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px">${v.regul ? `<span class="sm mut" style="margin-right:auto">Régularisé le ${fr(v.regul.date)}</span><button class="btn" data-act="unregul">Annuler la régularisation</button>` : `<button class="btn ${v.status === 'pret' ? 'pri' : ''}" data-act="regul" data-k="${esc(v.key)}">Marquer comme régularisé</button>`}<button class="btn" data-act="fiche" data-id="${esc(v.lot.id)}">Fiche et historique</button><button class="btn ghost" data-act="close">Fermer</button></div>
   </div>`;
   m.hidden = false;
   const dlg = m.querySelector('.dlg'); dlg.scrollTop = top;
@@ -986,6 +1029,8 @@ const ACT = {
   fst: el => { S.f.st = el.dataset.v; refresh(); },
   'go-urg': () => { S.f.st = 'actifs'; },
   dossier: el => openDossier(el.dataset.k),
+  fiche: el => openFiche(el.dataset.id), 'hist-prop': el => openHistScope('prop', el.dataset.id), 'hist-imm': el => openHistScope('imm', el.dataset.id),
+  'fiche-csv': el => { const b = S.baux.get(el.dataset.id); if (!b) return; const rows = [['Exercice début', 'Exercice fin', 'Statut', 'Régularisé le', 'Document', 'État', 'Reçu le', 'Fichier']]; for (const x of lotRecs(b.id)) { const rg = x.rec && x.rec.regularise, docs = rg && rg.docs ? rg.docs : (x.rec ? x.rec.docs : x.v.docs); for (const d of docs) rows.push([fr(x.debut), fr(x.fin), rg ? 'Régularisé' : 'En cours', rg ? fr(rg.date) : '', d.label, d.statut === 'recu' ? 'Reçu' : d.interne ? 'À importer (interne)' : 'À demander', d.date ? fr(d.date) : '', d.fileName || '']); } rows.push([]); rows.push(['Date', 'Type', 'Exercice', 'Destinataire', 'Note']); for (const r of relHist(new Set([b.id]))) rows.push([fr(r.date), relLabel(r), fr(r.fin), r.to || '', r.note || '']); save(`fiche-${String(b.locataire || b.ref).replace(/[^\w-]+/g, '_')}-${TODAY()}.csv`, '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\n')); },
   relancer: el => { const v = viewByKey(el.dataset.k); if (v) openSend([v], v.prop, true, S.modal === 'dossier' ? v.key : null); },
   regul: el => { const v = viewByKey(el.dataset.k); if (!v) return; const ret = S.modal === 'dossier' ? v.key : null; S.ret = null; openModal(`<h2 id="dlg-t">Marquer comme régularisé</h2><p class="sm">${esc(v.lot.locataire)} — ${esc(v.lot.ref)}, ${esc(v.imm.nom)}, exercice clos le ${fr(v.fin)}.${v.missing.length ? ` <b class="kotxt">Attention : ${v.missing.length} document(s) encore à demander.</b>` : ''}</p><form data-form="regul" data-k="${esc(v.key)}" class="imm"><label class="f">Date de la régularisation<input type="date" name="date" value="${TODAY()}" required></label><div class="acts"><button class="btn pri">Confirmer</button><button type="button" class="btn ghost" data-act="close">Annuler</button></div></form>`, 'regul'); S.ret = ret; },
   unregul: () => { const v = curDos(); if (v) saveDos(v, { regularise: null }).then(() => drawDossier()); },
@@ -1095,7 +1140,7 @@ const FORMS = {
     closeModal(); toast(old.nom ? 'Propriétaire modifié.' : 'Propriétaire ajouté.');
     if (form.dataset.flow) lotForm(null, form.dataset.imm, id, true);
   },
-  regul(fd, form) { const v = viewByKey(form.dataset.k); if (!v) return closeModal(); saveDos(v, { regularise: { date: fd.get('date') } }); closeModal(); toast('Régularisation notée.'); },
+  regul(fd, form) { const v = viewByKey(form.dataset.k); if (!v) return closeModal(); saveDos(v, { regularise: { date: fd.get('date'), at: new Date().toISOString(), debut: v.debut, fin: v.fin, docs: clone(v.docs), relances: clone(v.relances), proprietaire: v.prop ? { nom: v.prop.nom, email: v.prop.email || '' } : null, syndic: v.imm.syndic || '' } }); closeModal(); toast('Régularisation enregistrée dans la fiche du locataire.'); },
   'doc-add'(fd, form) { const v = curDos(); const l = fd.get('label').trim(); if (!v || !l) return; const docs = clone(v.docs); docs.push({ id: hash(l + Date.now()), label: l, statut: 'manquant' }); saveDos(v, { docs }).then(() => drawDossier()); },
   appel(fd, form) { const v = curDos(); if (!v) return; const rel = clone(v.relances); rel.push({ date: TODAY(), at: new Date().toISOString(), type: 'appel', note: fd.get('note').trim() }); saveDos(v, { relances: rel }).then(() => drawDossier()); },
   scenario(fd, form) {
@@ -1128,7 +1173,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 10;
+const APP_VERSION = 11;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
