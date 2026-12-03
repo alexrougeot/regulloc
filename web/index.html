@@ -707,7 +707,20 @@ function drawDossier(first) {
   if (first) m.querySelector('.x').focus();
 }
 function curDos() { return viewByKey(S.dk); }
-function updDoc(id, fn) { const v = curDos(); if (!v) return; const docs = clone(v.docs); const d = docs.find(x => x.id === id); if (!d) return; fn(d, docs); return saveDos(v, { docs }).then(() => drawDossier()); }
+const SHARE_RE = /taxe fonci|teom|nettoy|entretien|[ée]lectric|\beau\b|chauffage|ordures|gardien|ascenseur|parties communes/i;
+const isShared = d => ['tf', 'eau', 'factures', 'chauffage'].includes(d.id) || SHARE_RE.test(d.label || '');
+async function shareDoc(v, d) {
+  if (d.statut !== 'recu' || !isShared(d)) return 0; let n = 0;
+  for (const w of views()) {
+    if (w.key === v.key || w.imm.id !== v.imm.id || w.fin !== v.fin || w.lot.proprietaireId !== v.lot.proprietaireId || w.regul) continue;
+    const t = w.docs.find(x => x.id === d.id || x.label === d.label); if (!t || w.intern.includes(t)) continue;
+    if (t.statut === 'recu' && !(d.fileId && !t.fileId)) continue;
+    const docs = clone(w.docs).map(x => x.id === t.id ? { ...x, statut: 'recu', date: d.date || TODAY(), source: d.source || x.source, fileId: d.fileId || x.fileId, fileName: d.fileName || x.fileName } : x);
+    await saveDos(w, { docs }); n++;
+  }
+  return n;
+}
+function updDoc(id, fn) { const v = curDos(); if (!v) return; const docs = clone(v.docs); const d = docs.find(x => x.id === id); if (!d) return; fn(d, docs); return saveDos(v, { docs }).then(async () => { drawDossier(); const n = await shareDoc(v, d).catch(() => 0); if (n) toast(`Document appliqué aussi aux ${n} autre${n > 1 ? 's' : ''} lot${n > 1 ? 's' : ''} de l'immeuble.`); }); }
 
 /* ---------- fenêtres ---------- */
 function openModal(html, kind, wide) {
@@ -1105,7 +1118,7 @@ const ACT = {
   suspend: () => { const v = curDos(); if (v) saveDos(v, { suspendu: !v.suspendu }).then(() => drawDossier()); },
   'doc-toggle': el => updDoc(el.dataset.d, d => { if (d.statut === 'recu') { d.statut = 'manquant'; delete d.date; delete d.source; } else { d.statut = 'recu'; d.date = TODAY(); } }),
   'doc-del': el => { const v = curDos(); if (!v) return; saveDos(v, { docs: clone(v.docs).filter(d => d.id !== el.dataset.d) }).then(() => drawDossier()); },
-  'doc-unfile': el => updDoc(el.dataset.d, d => { const id = d.fileId; delete d.fileId; delete d.fileName; if (id && S.assets) S.assets.delete(id).catch(() => { }); }),
+  'doc-unfile': el => updDoc(el.dataset.d, d => { const id = d.fileId; delete d.fileId; delete d.fileName; if (id && S.assets && ![...S.dos.values()].some(r => (r.docs || []).some(x => x.fileId === id))) S.assets.delete(id).catch(() => { }); }),
   mode: el => saveSettings({ mode: el.dataset.v }).then(() => maybeAuto()),
   'send-grp': el => { const g = groups(views(), 0)[+el.dataset.i]; if (g) openSend(g.items, g.prop, false); },
   'send-all': () => sendAll(),
@@ -1240,7 +1253,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 16;
+const APP_VERSION = 17;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
