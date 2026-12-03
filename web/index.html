@@ -159,6 +159,7 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 <a href="#immeubles" data-nav="immeubles"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1.5M13.5 7H15M9 11h1.5M13.5 11H15M9 15h1.5M13.5 15H15"/></svg><span class="t">Immeubles &amp; exercices</span></a>
 <a href="#lots" data-nav="lots"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span class="t">Lots &amp; locataires</span></a>
 <a href="#proprietaires" data-nav="proprietaires"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg><span class="t">Propriétaires</span></a>
+<a href="#demandes" data-nav="demandes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="t">Demandes de documents</span></a>
 <a href="#relances" data-nav="relances"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg><span class="t">Relances</span><span class="bdg b2" id="b-rel"></span></a>
 <a href="#parametres" data-nav="parametres"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="t">Paramètres</span></a>
 </nav>
@@ -357,13 +358,14 @@ function draw() {
   let s0 = null, s1 = null; try { s0 = ae.selectionStart; s1 = ae.selectionEnd; } catch (e) { }
   main.innerHTML = `<div class="wrap">${body()}</div>`;
   if (fid) { const el = document.getElementById(fid); if (el) { el.focus(); try { if (s0 != null) el.setSelectionRange(s0, s1); } catch (e) { } } }
+  if (S.view === 'demandes') demUpd();
   if (S.modal === 'dossier') { const a = document.activeElement; if (!($('#modal').contains(a) && /INPUT|TEXTAREA|SELECT/.test(a.tagName))) drawDossier(); }
 }
 function body() {
   if (S.err === 'nodb') return `<div class="card"><h1>Régul'Loc</h1><p>L'enregistrement de vos données n'est pas disponible ici. Ouvrez l'app depuis Claude, connecté avec votre compte, ou depuis l'application installée sur votre ordinateur.</p></div>`;
   if (S.err) return `<div class="card"><h1>Données inaccessibles</h1><p>Vos données ne peuvent pas être lues pour l'instant (${esc(S.err)}). Rouvrez l'app dans quelques minutes.</p></div>`;
   if (S.boot || KEYS.some(k => !S.got[k])) return `<p class="mut">${S.slow ? "Vos données mettent du temps à arriver. Vérifiez votre connexion internet." : 'Chargement de vos données…'}</p>`;
-  return ({ tableau: vTableau, cartes: vCartes, immeubles: vImmeubles, lots: vLots, proprietaires: vProps, relances: vRelances, parametres: vParams }[S.view] || vTableau)();
+  return ({ tableau: vTableau, demandes: vDemandes, cartes: vCartes, immeubles: vImmeubles, lots: vLots, proprietaires: vProps, relances: vRelances, parametres: vParams }[S.view] || vTableau)();
 }
 function drawSide() {
   document.querySelectorAll('.nav a').forEach(a => { if (a.dataset.nav === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
@@ -500,6 +502,55 @@ function vProps() {
   <input id="p-q" type="search" data-filter="pq" placeholder="Nom, email, téléphone…" aria-label="Rechercher un propriétaire" value="${esc(S.f.pq)}" style="max-width:320px">
   ${L.length ? `<div class="card" style="padding:8px 10px"><div class="tbl"><table class="stack"><thead><tr><th>Nom</th><th>Email</th><th>Téléphone</th><th>Lots</th><th>Documents à demander</th><th><span class="sr">Actions</span></th></tr></thead><tbody>${L.map(p => { const nb = [...S.baux.values()].filter(b => b.proprietaireId === p.id).length, miss = V.filter(v => v.prop && v.prop.id === p.id && (v.status === 'manquant' || v.status === 'ag')).reduce((s, v) => s + v.missing.length, 0);
     return `<tr><td><b>${esc(p.nom)}</b></td><td>${p.email ? esc(p.email) : '<span class="kotxt">À compléter</span>'}</td><td class="nw">${esc(p.tel || '')}</td><td class="n">${nb}</td><td class="n">${miss ? pill(miss, 'ko') : ''}</td><td class="nw"><button class="ib" data-act="prop-edit" data-id="${esc(p.id)}" aria-label="Modifier ${esc(p.nom)}">${IC.edit}</button><button class="ib" data-act="prop-del" data-id="${esc(p.id)}" aria-label="Supprimer ${esc(p.nom)}">${IC.del}</button></td></tr>`; }).join('')}</tbody></table></div></div>` : `<div class="empty">${S.prop.size ? 'Aucun résultat.' : 'Aucun propriétaire pour l\'instant. Vous pouvez aussi les créer en ajoutant un lot.'}</div>`}`;
+}
+
+/* ---------- vue : demandes de documents ---------- */
+S.dem = { sel: new Set(), off: new Set() };
+function demGroups() {
+  const f = S.f, q = (f.dq || '').trim().toLowerCase(), m = new Map();
+  for (const v of views()) {
+    if (!(v.status === 'manquant' || v.status === 'ag') || !v.missing.length) continue;
+    if (f.dimm && v.imm.id !== f.dimm) continue;
+    if (f.ddoc && !v.missing.some(d => d.label === f.ddoc)) continue;
+    if (q && ![v.prop && v.prop.nom, v.lot.locataire, v.imm.nom, v.lot.ref].join(' ').toLowerCase().includes(q)) continue;
+    const id = v.prop ? v.prop.id : 'x' + v.key;
+    if (!m.has(id)) m.set(id, { id, prop: v.prop, items: [] });
+    m.get(id).items.push(v);
+  }
+  return [...m.values()].sort((a, b) => (a.prop ? a.prop.nom : 'zzz').localeCompare(b.prop ? b.prop.nom : 'zzz', 'fr'));
+}
+const demItems = g => g.items.map(v => ({ ...v, missing: v.missing.filter(d => !S.dem.off.has(v.key + '|' + d.id)) })).filter(v => v.missing.length);
+function demSelected() { return demGroups().filter(g => g.prop && g.prop.email && S.dem.sel.has(g.id)).map(g => ({ g, items: demItems(g) })).filter(x => x.items.length); }
+function demUpd() { const L = demSelected(), n = $('#dem-n'), b = $('#dem-btn'); if (n) n.textContent = `${L.length} propriétaire${L.length > 1 ? 's' : ''} coché${L.length > 1 ? 's' : ''} · ${L.reduce((a, x) => a + x.items.reduce((c, v) => c + v.missing.length, 0), 0)} document(s) demandé(s)`; if (b) b.disabled = !L.length; }
+function vDemandes() {
+  const G = demGroups(), f = S.f, all = views().filter(v => (v.status === 'manquant' || v.status === 'ag') && v.missing.length);
+  const docs = [...new Set(all.flatMap(v => v.missing.map(d => d.label)))].sort();
+  return `<div class="head"><div><h1>Demandes de documents</h1><p class="sub">Cochez les propriétaires à qui écrire : chacun reçoit <b>un seul email</b> listant ce qu'il vous manque pour tous ses lots. Décochez un document pour ne pas le demander.</p></div></div>
+  <div class="row"><select data-filter="dimm" aria-label="Immeuble" style="width:auto;max-width:240px"><option value="">Tous les immeubles</option>${[...S.imm.values()].sort((a, b) => a.nom.localeCompare(b.nom)).map(i => `<option value="${esc(i.id)}" ${f.dimm === i.id ? 'selected' : ''}>${esc(i.nom)}</option>`).join('')}</select>
+  <select data-filter="ddoc" aria-label="Document manquant" style="width:auto;max-width:280px"><option value="">Tous les documents manquants</option>${docs.map(d => `<option value="${esc(d)}" ${f.ddoc === d ? 'selected' : ''}>Manque : ${esc(d)}</option>`).join('')}</select>
+  <input type="search" data-filter="dq" placeholder="Propriétaire, locataire, lot…" aria-label="Rechercher" value="${esc(f.dq || '')}" style="width:240px"></div>
+  <div class="card" style="position:sticky;top:8px;z-index:5;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 16px"><span id="dem-n" class="sm" style="font-weight:600"></span><div class="acts"><button class="btn sm" data-act="dem-all">Tout cocher</button><button class="btn sm" data-act="dem-none">Tout décocher</button><button class="btn pri" id="dem-btn" data-act="dem-preview" disabled>Aperçu et envoi</button></div></div>
+  ${G.length ? G.map(g => { const can = g.prop && g.prop.email; return `<section class="card" style="gap:8px"><label class="ck" style="font-weight:700;font-size:15px"><input type="checkbox" data-demsel="${esc(g.id)}" ${S.dem.sel.has(g.id) && can ? 'checked' : ''} ${can ? '' : 'disabled'}>${esc(g.prop ? g.prop.nom : 'Propriétaire non renseigné')}<span class="mut sm" style="font-weight:400">${can ? esc(g.prop.email) : ''}</span>${can ? '' : '<span class="pill ko">Email manquant</span>'}</label>
+  ${g.items.map(v => { const sent = v.relances.filter(r => r.type !== 'appel').slice(-1)[0]; return `<div style="padding:6px 0 6px 30px;border-top:1px solid var(--line)"><div class="sm"><b>${esc(v.lot.ref)}</b> · ${esc(v.imm.nom)} · ${esc(v.lot.locataire)} ${sent ? `<span class="pill wa">Déjà demandé le ${fr(sent.date)}</span>` : ''}</div><div class="row" style="gap:4px 16px">${v.missing.map(d => `<label class="ck sm"><input type="checkbox" data-demdoc="${esc(v.key + '|' + d.id)}" ${S.dem.off.has(v.key + '|' + d.id) ? '' : 'checked'}>${esc(d.label)}</label>`).join('')}</div></div>`; }).join('')}</section>`; }).join('') : '<div class="empty">Aucun document à demander : tout est reçu, ou aucun lot ne correspond au filtre.</div>'}`;
+}
+async function demPreview() {
+  const L = demSelected(); if (!L.length) return;
+  const em = buildEmail(L[0].items, L[0].g.prop);
+  S.demList = L;
+  openModal(`<h2 id="dlg-t">Envoyer ${L.length} email${L.length > 1 ? 's' : ''}</h2><p class="sm">Chaque propriétaire coché reçoit un email personnalisé. Exemple pour <b>${esc(L[0].g.prop.nom)}</b> :</p>
+  <dl class="mh"><dt>À</dt><dd>${esc(em.to)}</dd><dt>Objet</dt><dd>${esc(em.subject)}</dd></dl><pre class="mail">${esc(em.body)}</pre>
+  <p class="xs mut">Le texte se modifie dans Relances › Scénario et modèle d'email. Cet envoi compte comme la demande initiale : les relances suivront ensuite.</p>
+  <div class="prog" aria-hidden="true"><i id="pg"></i></div><p id="send-msg" class="sm" role="status"></p>
+  <div class="acts"><button class="btn pri" data-act="dem-go" ${S.mcp ? '' : 'disabled'}>Envoyer les ${L.length} emails</button><button class="btn ghost" data-act="close">Annuler</button></div>`, 'dem', true);
+}
+async function demGo(btn) {
+  const L = S.demList || []; btn.disabled = true; const msg = $('#send-msg'), pg = $('#pg'); let ok = 0; const errs = [];
+  for (let i = 0; i < L.length; i++) {
+    const { g, items } = L[i]; msg.textContent = `Envoi ${i + 1} sur ${L.length} : ${g.prop.nom}…`;
+    try { await sendItems(items, g.prop, true); ok++; S.dem.sel.delete(g.id); } catch (e) { errs.push(`${g.prop.nom} : ${mcpMsg(e)}`); if (STOP.includes(e && e.code)) break; }
+    pg.style.width = ((i + 1) / L.length * 100) + '%'; await new Promise(r => setTimeout(r, 400));
+  }
+  msg.innerHTML = `<b>${ok} email${ok > 1 ? 's' : ''} envoyé${ok > 1 ? 's' : ''}.</b>${errs.length ? '<br>' + errs.map(esc).join('<br>') : ''}`; btn.textContent = 'Terminé'; refresh();
 }
 
 /* ---------- vue : relances ---------- */
@@ -956,6 +1007,10 @@ const ACT = {
   'flow-prop': el => propForm(null, true, el.dataset.imm),
   'flow-skip': el => lotForm(null, el.dataset.imm, '', true),
   refresh: async () => { toast('Recherche de mise à jour…'); try { await window.regulocNative.refresh(); } catch (e) { location.reload(); } },
+  'dem-all': () => { demGroups().forEach(g => { if (g.prop && g.prop.email) S.dem.sel.add(g.id); }); refresh(); },
+  'dem-none': () => { S.dem.sel.clear(); refresh(); },
+  'dem-preview': () => demPreview(),
+  'dem-go': el => demGo(el),
   csv: () => csvModal(),
   'csv-tpl': () => save('modele-import-regulloc.csv', '﻿' + CSV_HEAD + '\nRésidence Les Tilleuls;18 avenue Jean-Jaurès;copropriété;31/12;Cabinet Morel;Lot 14;T3 2e étage;Sophie Marchand;s.marchand@exemple.fr;01/09/2021;;M. et Mme Lefèvre;j.lefevre@exemple.fr;0600000000\n'),
   'csv-copy': () => navigator.clipboard.writeText(CSV_HEAD).then(() => toast('Ligne des colonnes copiée : collez-la en A1 dans Excel.'), () => toast('Copie impossible.', 'ko')),
@@ -981,6 +1036,8 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.filter && el.tagName === 'SELECT') { S.f[el.dataset.filter] = el.value; refresh(); return; }
+  if (el.dataset.demsel) { el.checked ? S.dem.sel.add(el.dataset.demsel) : S.dem.sel.delete(el.dataset.demsel); demUpd(); return; }
+  if (el.dataset.demdoc) { el.checked ? S.dem.off.delete(el.dataset.demdoc) : S.dem.off.add(el.dataset.demdoc); demUpd(); return; }
   if (el.dataset.ag) { const i = S.imm.get(el.dataset.ag); if (!i) return; const ag = { ...(i.ag || {}) }; if (el.value) ag[el.dataset.fin] = el.value; else delete ag[el.dataset.fin]; saveColl('immeubles', S.imm, { ...i, ag }).then(ok => ok && toast('Date d\'AG enregistrée.')); return; }
   if (el.dataset.dfield) { const v = el.value; updDoc(el.dataset.d, d => { if (v) d[el.dataset.dfield] = v; else delete d[el.dataset.dfield]; }); return; }
   if (el.dataset.dnotes) { const v = curDos(); if (v && el.value !== (v.rec && v.rec.notes || '')) saveDos(v, { notes: el.value }).then(ok => ok && toast('Notes enregistrées.')); return; }
@@ -1052,7 +1109,7 @@ const FORMS = {
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); const fn = FORMS[f.dataset.form]; if (fn) fn(new FormData(f), f); });
 
 /* ---------- navigation ---------- */
-const VIEWS = ['tableau', 'cartes', 'immeubles', 'lots', 'proprietaires', 'relances', 'parametres'];
+const VIEWS = ['tableau', 'demandes', 'cartes', 'immeubles', 'lots', 'proprietaires', 'relances', 'parametres'];
 function route() { const h = location.hash.slice(1); const v = VIEWS.includes(h) ? h : 'tableau'; const changed = v !== S.view; S.view = v; CACHE = null; draw(); if (changed) { window.scrollTo(0, 0); $('#main').focus({ preventScroll: true }); } }
 addEventListener('hashchange', route);
 
@@ -1071,7 +1128,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 8;
+const APP_VERSION = 9;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
