@@ -241,7 +241,7 @@ const KEYS = ['settings', 'immeubles', 'proprietaires', 'baux', 'dossiers'];
 
 /* ---------- calculs ---------- */
 const seqOf = rel => rel.filter(r => r.type === 'seq');
-const lastSendOf = rel => rel.filter(r => r.type !== 'appel').map(r => r.date).sort().pop() || '';
+const lastSendOf = rel => rel.filter(r => !['appel', 'loc'].includes(r.type)).map(r => r.date).sort().pop() || '';
 const subMonths = (str, n) => { let [y, m, d] = str.split('-').map(Number); m -= n; while (m < 1) { m += 12; y--; } const last = new Date(y, m, 0).getDate(); return iso(new Date(y, m - 1, Math.min(d, last))); };
 const severeDate = v => subMonths(v.deadline, S.settings.severeMois ?? 2);
 function nextRelance(v, t) {
@@ -258,18 +258,20 @@ function nextRelance(v, t) {
   return cs || ce;
 }
 const stepLabel = nx => !nx ? '' : nx.type === 'echeance' ? 'Mail de mise en garde · à envoyer par vous' : nx.step === 0 ? 'Demande initiale' : `Relance mensuelle n°${nx.step} · à envoyer par vous`;
-const relLabel = r => r.type === 'appel' ? 'Appel noté' : r.type === 'echeance' ? 'Mail de mise en garde' : r.type === 'manuel' ? 'Relance manuelle' : r.step === 0 ? 'Demande initiale' : `Relance mensuelle n°${r.step}`;
+const relLabel = r => r.type === 'appel' ? 'Appel noté' : r.type === 'echeance' ? 'Mail de mise en garde' : r.type === 'loc' ? 'Demande au locataire (compteur d\'eau)' : r.type === 'manuel' ? 'Relance manuelle' : r.step === 0 ? 'Demande initiale' : `Relance mensuelle n°${r.step}`;
 
 function makeView(imm, lot, fin, debut, t) {
   const key = `${lot.id}__${fin}`, rec = S.dos.get(key), prop = S.prop.get(lot.proprietaireId) || null;
   let docs = rec && rec.docs ? rec.docs : docsFrom(imm, debut, fin, lot);
+  docs = docs.map(d => d.id === 'compteur_eau' && !d.locataire ? { ...d, locataire: true, label: "Relevé de compteur d'eau (photo du compteur, à demander au locataire)" } : d);
   const hasC = docs.some(d => d.id === 'compteur_eau');
-  if (lot.eauCharges && !hasC) docs = [...docs, { id: 'compteur_eau', label: "Relevé de compteur d'eau du locataire (index de début et de fin de période)", statut: 'manquant' }];
+  if (lot.eauCharges && !hasC) docs = [...docs, { id: 'compteur_eau', label: "Relevé de compteur d'eau (photo du compteur, à demander au locataire)", statut: 'manquant', locataire: true }];
   else if (!lot.eauCharges && hasC) docs = docs.filter(d => d.id !== 'compteur_eau' || d.statut === 'recu');
   if (isGest(imm)) docs = docs.map(d => d.id === 'decompte' && !d.interne ? { ...d, interne: true, label: d.label.replace(/ \(Gestimmloc, à importer\)$/, '') + ' (Gestimmloc, à importer)' } : d);
   const ag = (imm.ag || {})[fin] || '';
   const v = { key, imm, lot, prop, fin, debut, ag, rec, docs, relances: rec && rec.relances ? rec.relances : [], regul: rec && rec.regularise || null, suspendu: !!(rec && rec.suspendu), deadline: deadlineOf(debut), next: null, dueSeq: false, dueEch: false };
-  v.missing = docs.filter(d => d.statut !== 'recu' && !d.interne);
+  v.missing = docs.filter(d => d.statut !== 'recu' && !d.interne && !d.locataire);
+  v.missLoc = docs.filter(d => d.statut !== 'recu' && d.locataire);
   v.intern = docs.filter(d => d.statut !== 'recu' && d.interne);
   v.status = v.regul ? 'regul' : !v.missing.length ? 'pret' : imm.type === 'copro' && (!ag || ag > t) ? 'ag' : 'manquant';
   if (v.status === 'manquant') { v.j0 = workday(addDays(imm.type === 'copro' ? ag : fin, S.settings.delai)); if (!v.suspendu) v.next = nextRelance(v, t); }
@@ -281,6 +283,7 @@ function makeView(imm, lot, fin, debut, t) {
   if (v.status === 'manquant' && !(prop && prop.email)) f.push(['Email du propriétaire manquant', 'ko']);
   if (v.status === 'manquant' && v.relances.some(r => r.type === 'echeance')) f.push(['Mise en garde envoyée · appel conseillé', 'wa']);
   if (v.suspendu && v.status === 'manquant') f.push(['Relances suspendues', 'ne']);
+  if (v.missLoc.length && v.status !== 'regul') f.push([lot.email ? 'Compteur d\'eau à demander au locataire' : 'Compteur d\'eau à demander au locataire (email manquant)', 'in']);
   if (v.intern.length && v.status !== 'regul') f.push(['Décompte syndic Gestimmloc à importer', 'in']);
   v.flags = f;
   return v;
@@ -318,7 +321,7 @@ function footer(v) {
   if (v.status === 'regul') return `Régularisé le ${fr(v.regul.date)}`;
   if (v.status === 'pret') { const d = v.docs.map(x => x.date || '').sort().pop(); return d ? `Dossier complet depuis le ${fr(d)}` : 'Dossier complet'; }
   if (v.status === 'ag') return "En attente de l'AG ou des comptes du syndic";
-  const last = v.relances.filter(r => r.type !== 'appel').slice(-1)[0];
+  const last = v.relances.filter(r => !['appel', 'loc'].includes(r.type)).slice(-1)[0];
   let s = last ? `${relLabel(last)} envoyée le ${fr(last.date)}` : 'Aucune demande envoyée';
   if (v.suspendu) return s + ' · relances suspendues';
   if (v.next) s += ` · ${last ? 'prochaine' : 'demande prévue'} le ${fr(v.next.date)}`;
@@ -363,7 +366,7 @@ const IC = {
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
 };
 const dot = d => d.statut === 'recu' ? `<span class="dot ok">${IC.ok}</span>` : `<span class="dot ko">${IC.ko}</span>`;
-const docNote = d => d.statut === 'recu' ? `Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : d.interne ? 'À importer depuis Gestimmloc (rien à demander au propriétaire)' : 'À demander';
+const docNote = d => d.statut === 'recu' ? `Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : d.interne ? 'À importer depuis Gestimmloc (rien à demander au propriétaire)' : d.locataire ? 'À demander au locataire (photo du compteur)' : 'À demander';
 const sw = c => `<span class="sw" style="background:${c}"></span>`;
 const COL = { regul: '#0F6E7A', pret: '#5FB8A8', manq: '#F0A04B', ag: '#9CC3E6' };
 
@@ -548,7 +551,7 @@ function vDemandes() {
   <input type="search" data-filter="dq" placeholder="Propriétaire, locataire, lot…" aria-label="Rechercher" value="${esc(f.dq || '')}" style="width:240px"></div>
   <div class="card" style="position:sticky;top:8px;z-index:5;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 16px"><span id="dem-n" class="sm" style="font-weight:600"></span><div class="acts"><button class="btn sm" data-act="dem-all">Tout cocher</button><button class="btn sm" data-act="dem-none">Tout décocher</button><button class="btn pri" id="dem-btn" data-act="dem-preview" disabled>Aperçu et envoi</button></div></div>
   ${G.length ? G.map(g => { const can = g.prop && g.prop.email; return `<section class="card" style="gap:8px"><label class="ck" style="font-weight:700;font-size:15px"><input type="checkbox" data-demsel="${esc(g.id)}" ${S.dem.sel.has(g.id) && can ? 'checked' : ''} ${can ? '' : 'disabled'}>${esc(g.prop ? g.prop.nom : 'Propriétaire non renseigné')}<span class="mut sm" style="font-weight:400">${can ? esc(g.prop.email) : ''}</span>${can ? '' : '<span class="pill ko">Email manquant</span>'}</label>${g.prop ? `<button class="ib" data-act="hist-prop" data-id="${esc(g.prop.id)}" title="Cartes et historique" aria-label="Cartes et historique">${IC.fiche}</button>` : ''}
-  ${g.items.map(v => { const sent = v.relances.filter(r => r.type !== 'appel').slice(-1)[0]; return `<div style="padding:6px 0 6px 30px;border-top:1px solid var(--line)"><div class="sm"><b>${esc(v.lot.ref)}</b> · ${esc(v.imm.nom)} · ${esc(v.lot.locataire)} ${sent ? `<span class="pill wa">Déjà demandé le ${fr(sent.date)}</span>` : ''}</div><div class="row" style="gap:4px 16px">${v.missing.map(d => `<label class="ck sm"><input type="checkbox" data-demdoc="${esc(v.key + '|' + d.id)}" ${S.dem.off.has(v.key + '|' + d.id) ? '' : 'checked'}>${esc(d.label)}</label>`).join('')}</div></div>`; }).join('')}</section>`; }).join('') : '<div class="empty">Aucun document à demander : tout est reçu, ou aucun lot ne correspond au filtre.</div>'}`;
+  ${g.items.map(v => { const sent = v.relances.filter(r => !['appel', 'loc'].includes(r.type)).slice(-1)[0]; return `<div style="padding:6px 0 6px 30px;border-top:1px solid var(--line)"><div class="sm"><b>${esc(v.lot.ref)}</b> · ${esc(v.imm.nom)} · ${esc(v.lot.locataire)} ${sent ? `<span class="pill wa">Déjà demandé le ${fr(sent.date)}</span>` : ''}</div><div class="row" style="gap:4px 16px">${v.missing.map(d => `<label class="ck sm"><input type="checkbox" data-demdoc="${esc(v.key + '|' + d.id)}" ${S.dem.off.has(v.key + '|' + d.id) ? '' : 'checked'}>${esc(d.label)}</label>`).join('')}</div></div>`; }).join('')}</section>`; }).join('') : '<div class="empty">Aucun document à demander : tout est reçu, ou aucun lot ne correspond au filtre.</div>'}`;
 }
 async function demPreview() {
   const L = demSelected(); if (!L.length) return;
@@ -703,7 +706,7 @@ function drawDossier(first) {
   <section class="c2" style="display:flex;flex-direction:column;gap:10px"><h3>Notes</h3><textarea id="d-notes" data-dnotes="1" rows="5" aria-label="Notes du dossier" placeholder="Vos remarques sur ce dossier…">${esc(v.rec && v.rec.notes || '')}</textarea>
   <p class="xs mut">Rappels : envoyez au locataire le décompte par nature de charges un mois avant de régulariser ; les justificatifs restent à sa disposition pendant six mois après cet envoi.</p></section>
   </div>
-  <div class="acts" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px">${v.regul ? `<span class="sm mut" style="margin-right:auto">Régularisé le ${fr(v.regul.date)}</span><button class="btn" data-act="unregul">Annuler la régularisation</button>` : `<button class="btn ${v.status === 'pret' ? 'pri' : ''}" data-act="regul" data-k="${esc(v.key)}">Marquer comme régularisé</button>`}<button class="btn" data-act="fiche" data-id="${esc(v.lot.id)}">Fiche et historique</button><button class="btn ghost" data-act="close">Fermer</button></div>
+  <div class="acts" style="justify-content:flex-end;border-top:1px solid var(--line);padding-top:14px">${v.regul ? `<span class="sm mut" style="margin-right:auto">Régularisé le ${fr(v.regul.date)}</span><button class="btn" data-act="unregul">Annuler la régularisation</button>` : `<button class="btn ${v.status === 'pret' ? 'pri' : ''}" data-act="regul" data-k="${esc(v.key)}">Marquer comme régularisé</button>`}${v.missLoc && v.missLoc.length ? `<button class="btn pri" data-act="loc-mail" data-k="${esc(v.key)}">Demander le compteur au locataire</button>` : ''}<button class="btn" data-act="fiche" data-id="${esc(v.lot.id)}">Fiche et historique</button><button class="btn ghost" data-act="close">Fermer</button></div>
   </div>`;
   m.hidden = false;
   const dlg = m.querySelector('.dlg'); dlg.scrollTop = top;
@@ -723,6 +726,26 @@ async function shareDoc(v, d) {
   }
   return n;
 }
+
+function buildLocMail(v) {
+  const tn = v.lot.locataire || '', sal = salut({ nom: tn, civilite: v.lot.civilite });
+  const adr = `${v.imm.adresse || v.imm.nom} (${v.lot.ref}${v.lot.description ? ', ' + v.lot.description : ''})`;
+  const main = `${sal}\n\nDans le cadre de la régularisation des charges locatives de votre logement situé ${adr}, nous avons besoin du relevé de votre compteur d'eau.\n\nPouvez-vous nous envoyer par retour de mail une photo bien lisible de votre compteur d'eau, avec l'index visible ? Merci de la prendre à la date du ${fr(v.fin)} ou au plus proche de cette date.\n\nDans l'attente de votre retour,`;
+  const subject = `Régularisation des charges : photo de votre compteur d'eau — ${v.lot.ref}, ${v.imm.nom}`;
+  const em = { to: v.lot.email || '', subject, main, body: main + '\n\n' + (S.settings.signature || S.settings.agence), html: mkHtml(main, true), sig: true };
+  return em;
+}
+function openLocMail(k) {
+  const v = viewByKey(k); if (!v) return; const em = buildLocMail(v); S.locK = k;
+  openModal(`<h2 id="dlg-t">Demander le compteur d'eau au locataire</h2>
+  <dl class="mh"><dt>À</dt><dd>${esc(em.to || 'aucun email pour ce locataire')}</dd></dl>
+  <label class="f">Objet<input id="ed-subject" value="${esc(em.subject)}"></label>
+  <label class="f">Message (modifiable avant l'envoi)<textarea id="ed-body" rows="10" style="font-family:inherit;line-height:1.5">${esc(em.main)}</textarea></label>${SIGIMG}
+  <p id="send-msg" class="sm" role="status"></p>
+  <div class="acts"><button class="btn pri" data-act="loc-send" ${em.to && S.mcp ? '' : 'disabled'}>Envoyer</button><button class="btn" data-act="loc-mark">Marquer comme envoyé</button><button class="btn ghost" data-act="close">Annuler</button></div>
+  ${em.to ? '' : '<p class="xs kotxt">Ajoutez l\'email du locataire dans la fiche du lot (crayon) pour pouvoir lui écrire.</p>'}`, 'locmail', true);
+}
+async function locRecord(v, to) { const rel = clone(v.relances); rel.push({ date: TODAY(), at: new Date().toISOString(), type: 'loc', to, note: "Demande du relevé de compteur d'eau" }); await saveDos(v, { relances: rel }); }
 function updDoc(id, fn) { const v = curDos(); if (!v) return; const docs = clone(v.docs); const d = docs.find(x => x.id === id); if (!d) return; fn(d, docs); return saveDos(v, { docs }).then(async () => { drawDossier(); const n = await shareDoc(v, d).catch(() => 0); if (n) toast(`Document appliqué aussi aux ${n} autre${n > 1 ? 's' : ''} lot${n > 1 ? 's' : ''} de l'immeuble.`); }); }
 
 /* ---------- fenêtres ---------- */
@@ -853,7 +876,7 @@ function buildEmail(items, prop) {
   const bul = docs => docs.map(d => '• ' + d.label).join('\n');
   const intro = G.length === 1 ? `Dans le cadre de la régularisation de charges locatives de votre locataire pour le lot situé ${addr(G[0].v)}, nous avons besoin des éléments suivants :` : 'Dans le cadre de la régularisation de charges locatives de vos locataires, nous avons besoin des éléments suivants :';
   const liste = G.length === 1 ? bul(G[0].docs) : G.map(g => `${addr(g.v)} :\n${bul(g.docs)}`).join('\n\n');
-  const ech = items.filter(v => v.dueEch), isRel = items.some(v => v.relances.some(r => r.type !== 'appel'));
+  const ech = items.filter(v => v.dueEch), isRel = items.some(v => v.relances.some(r => !['appel', 'loc'].includes(r.type)));
   let etape = ''; if (ech.length) etape = fill(s.phraseEcheance, { ECHEANCE: fr(ech.map(v => v.deadline).sort()[0]) }); else if (items.some(v => seqOf(v.relances).length >= 2)) etape = s.phraseRelance;
   const lots = [...new Set(items.map(v => `${v.lot.ref}, ${v.imm.nom}`))]; const lotsTxt = lots.slice(0, 3).join(' ; ') + (lots.length > 3 ? ` (+${lots.length - 3})` : '');
   const kind = ech.length ? 'severe' : items.some(v => seqOf(v.relances).length > 0) ? 'relance' : 'init';
@@ -1121,6 +1144,10 @@ const ACT = {
   regul: el => { const v = viewByKey(el.dataset.k); if (!v) return; const ret = S.modal === 'dossier' ? v.key : null; S.ret = null; openModal(`<h2 id="dlg-t">Marquer comme régularisé</h2><p class="sm">${esc(v.lot.locataire)} — ${esc(v.lot.ref)}, ${esc(v.imm.nom)}, exercice clos le ${fr(v.fin)}.${v.missing.length ? ` <b class="kotxt">Attention : ${v.missing.length} document(s) encore à demander.</b>` : ''}</p><form data-form="regul" data-k="${esc(v.key)}" class="imm"><label class="f">Date de la régularisation<input type="date" name="date" value="${TODAY()}" required></label><div class="acts"><button class="btn pri">Confirmer</button><button type="button" class="btn ghost" data-act="close">Annuler</button></div></form>`, 'regul'); S.ret = ret; },
   unregul: () => { const v = curDos(); if (v) saveDos(v, { regularise: null }).then(() => drawDossier()); },
   suspend: () => { const v = curDos(); if (v) saveDos(v, { suspendu: !v.suspendu }).then(() => drawDossier()); },
+  'loc-mail': el => openLocMail(el.dataset.k),
+  'loc-send': async el => { const v = viewByKey(S.locK); if (!v) return closeModal(); const em = applyEdit(buildLocMail(v), edVal()), msg = $('#send-msg'); el.disabled = true; msg.textContent = 'Envoi en cours…';
+    try { await S.mcp.callTool('Gmail', 'send_message', { to: [em.to], subject: em.subject, body: em.body, html: em.html, signature: true }); await locRecord(v, em.to); toast(`Email envoyé à ${em.to}.`); closeModal(); refresh(); } catch (e) { msg.className = 'sm kotxt'; msg.textContent = mcpMsg(e); el.disabled = false; } },
+  'loc-mark': async () => { const v = viewByKey(S.locK); if (!v) return closeModal(); await locRecord(v, v.lot.email || ''); toast('Demande notée comme envoyée.'); closeModal(); },
   'doc-toggle': el => updDoc(el.dataset.d, d => { if (d.statut === 'recu') { d.statut = 'manquant'; delete d.date; delete d.source; } else { d.statut = 'recu'; d.date = TODAY(); } }),
   'doc-del': el => { const v = curDos(); if (!v) return; saveDos(v, { docs: clone(v.docs).filter(d => d.id !== el.dataset.d) }).then(() => drawDossier()); },
   'doc-unfile': el => updDoc(el.dataset.d, d => { const id = d.fileId; delete d.fileId; delete d.fileName; if (id && S.assets && ![...S.dos.values()].some(r => (r.docs || []).some(x => x.fileId === id))) S.assets.delete(id).catch(() => { }); }),
@@ -1258,7 +1285,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 18;
+const APP_VERSION = 19;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
