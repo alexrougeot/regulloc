@@ -120,6 +120,10 @@ dl.mh{display:grid;grid-template-columns:auto 1fr;gap:4px 12px;margin:0;font-siz
 fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margin:0;display:flex;flex-direction:column;gap:6px}legend{font-weight:600;font-size:13px;padding:0 6px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 @media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mut);font-size:12px}.stack td:empty{display:none}}
+.tabs{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 20px;padding:4px;border-radius:12px;background:light-dark(#E3E8EA,#22313A);width:fit-content;max-width:100%}.tabs a{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:0 16px;border-radius:9px;color:var(--mut);font-weight:600;font-size:14px;text-decoration:none}.tabs a[aria-current=page]{background:var(--card,#fff);color:var(--ink,#16323B);box-shadow:0 1px 3px #0002}.tabs .bdg{margin-left:2px}
+.gs{position:relative;margin:4px 12px 10px}.gs input{width:100%;min-height:40px;border-radius:10px;border:1px solid #2A6573;background:#12404C;color:#fff;padding:0 12px;font-size:13px}.gs input::placeholder{color:#9FBFC5}.gsr{position:absolute;left:0;right:0;top:44px;z-index:30;background:#fff;color:#16323B;border-radius:10px;box-shadow:0 8px 24px #0004;max-height:60vh;overflow:auto;padding:6px}.gsr button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:8px;font:500 13px Inter,system-ui,sans-serif;color:#16323B;cursor:pointer}.gsr button:hover{background:#E8F1F3}.gsr small{display:block;color:#5B7077;font-size:11px}.gsr h4{margin:6px 10px 2px;font-size:11px;text-transform:uppercase;color:#5B7077}
+.todo{display:grid;gap:12px;margin:0 0 22px}.tdi{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#DDE4E7)}.tdi .n{min-width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:#F2A65A;color:#3A2200;font:800 22px Inter,system-ui,sans-serif}.tdi.ok .n{background:#5FB8A8;color:#06302A}.tdi .tx{flex:1}.tdi .tx b{display:block;font-size:16px}.tdi .tx span{color:var(--mut);font-size:13px}
+.pc2{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 16px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#DDE4E7)}.pc2 .who{flex:1 1 230px}.pc2 .mid{flex:2 1 280px;display:flex;flex-direction:column;gap:6px}.pc2 .acts{display:flex;gap:8px;align-items:center}.cards2{display:grid;gap:10px}
 </style>
 <script src="shim.js"></script>
 <script>/*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
@@ -154,15 +158,12 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 <div class="nm"><b>Régul'<span>Loc</span></b><small>Régularisation des charges</small></div>
 </div>
 <nav class="nav" aria-label="Sections">
-<a href="#tableau" data-nav="tableau"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="t">Tableau de bord</span></a>
-<a href="#cartes" data-nav="cartes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 8v8M15 9h3.5M15 12.5h3.5M5.5 9H9"/></svg><span class="t">Cartes locataires</span><span class="bdg" id="b-cartes"></span></a>
-<a href="#immeubles" data-nav="immeubles"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1.5M13.5 7H15M9 11h1.5M13.5 11H15M9 15h1.5M13.5 15H15"/></svg><span class="t">Immeubles &amp; exercices</span></a>
-<a href="#lots" data-nav="lots"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11 12 4l9 7"/><path d="M5 10v10h14V10"/><path d="M10 20v-5h4v5"/></svg><span class="t">Lots &amp; locataires</span></a>
-<a href="#proprietaires" data-nav="proprietaires"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c.8-3.6 3.4-5.5 6.5-5.5s5.7 1.9 6.5 5.5"/><path d="M16 4.5a3.5 3.5 0 0 1 0 7M18.5 14.8c1.6.8 2.6 2.6 3 5.2"/></svg><span class="t">Propriétaires</span></a>
-<a href="#demandes" data-nav="demandes"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="m3 7 9 6 9-6"/></svg><span class="t">Demandes de documents</span></a>
-<a href="#relances" data-nav="relances"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m22 2-7 20-4-9-9-4z"/><path d="M22 2 11 13"/></svg><span class="t">Relances</span><span class="bdg b2" id="b-rel"></span></a>
-<a href="#parametres" data-nav="parametres"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="t">Paramètres</span></a>
+<a href="#tableau" data-nav="tableau"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="t">À faire</span><span class="bdg" id="b-todo"></span></a>
+<a href="#cartes" data-nav="dossiers"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 8v8M15 9h3.5M15 12.5h3.5M5.5 9H9"/></svg><span class="t">Dossiers</span></a>
+<a href="#immeubles" data-nav="parc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1.5M13.5 7H15M9 11h1.5M13.5 11H15M9 15h1.5M13.5 15H15"/></svg><span class="t">Parc</span></a>
+<a href="#parametres" data-nav="parametres"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="t">Réglages</span></a>
 </nav>
+<div class="gs"><input id="gs" type="search" placeholder="Chercher un locataire, un lot, un propriétaire…" aria-label="Rechercher" autocomplete="off"><div id="gs-res" class="gsr" hidden></div></div>
 <div class="camp" id="camp" hidden></div>
 <div class="inst" id="inst"></div>
 </aside>
@@ -385,15 +386,41 @@ function body() {
   if (S.err === 'nodb') return `<div class="card"><h1>Régul'Loc</h1><p>L'enregistrement de vos données n'est pas disponible ici. Ouvrez l'app depuis Claude, connecté avec votre compte, ou depuis l'application installée sur votre ordinateur.</p></div>`;
   if (S.err) return `<div class="card"><h1>Données inaccessibles</h1><p>Vos données ne peuvent pas être lues pour l'instant (${esc(S.err)}). Rouvrez l'app dans quelques minutes.</p></div>`;
   if (S.boot || KEYS.some(k => !S.got[k])) return `<p class="mut">${S.slow ? "Vos données mettent du temps à arriver. Vérifiez votre connexion internet." : 'Chargement de vos données…'}</p>`;
-  return ({ tableau: vTableau, demandes: vDemandes, cartes: vCartes, immeubles: vImmeubles, lots: vLots, proprietaires: vProps, relances: vRelances, parametres: vParams }[S.view] || vTableau)();
+  return tabBar() + ({ tableau: vTableau, demandes: vDemandes, cartes: vCartes, immeubles: vImmeubles, lots: vLots, proprietaires: vProps, relances: vRelances, parametres: vParams }[S.view] || vTableau)();
+}
+const GROUP = { tableau: 'tableau', cartes: 'dossiers', demandes: 'dossiers', relances: 'dossiers', immeubles: 'parc', lots: 'parc', proprietaires: 'parc', parametres: 'parametres' };
+const TABS = { dossiers: [['cartes', 'Cartes à réguler'], ['demandes', 'Demander des documents'], ['relances', 'Relances']], parc: [['immeubles', 'Immeubles'], ['lots', 'Lots et locataires'], ['proprietaires', 'Propriétaires']] };
+function tabBar() {
+  const g = GROUP[S.view], T = TABS[g]; if (!T) return '';
+  const nb = S.boot || KEYS.some(k => !S.got[k]) ? 0 : groups(views(), 0).length;
+  return `<nav class="tabs" aria-label="Sous-sections">${T.map(([k, l]) => `<a href="#${k}" ${S.view === k ? 'aria-current="page"' : ''}>${l}${k === 'relances' && nb ? `<span class="bdg b2">${nb}</span>` : ''}</a>`).join('')}</nav>`;
+}
+function todoItems(V) {
+  const t = TODAY(), out = [], act = V.filter(v => v.status !== 'regul');
+  const G = groups(V, 0), man = G.reduce((a, g) => a + g.items.filter(v => !v.next.auto).length, 0);
+  if (man) out.push({ n: man, b: `relance${man > 1 ? 's' : ''} à envoyer aujourd'hui`, d: 'Relances mensuelles ou mises en garde : à envoyer par vous, en un clic.', go: 'relances', btn: 'Les envoyer' });
+  const init = G.reduce((a, g) => a + g.items.filter(v => v.next.auto).length, 0);
+  if (init && S.settings.mode !== 'auto') out.push({ n: init, b: `demande${init > 1 ? 's' : ''} de documents à envoyer`, d: 'Demandes initiales prévues aujourd\'hui.', go: 'relances', btn: 'Les envoyer' });
+  const never = new Set(act.filter(v => v.status === 'manquant' && !seqOf(v.relances).length && v.missing.length && v.prop && v.prop.email).map(v => v.prop.id)).size;
+  if (never) out.push({ n: never, b: `propriétaire${never > 1 ? 's' : ''} n'${never > 1 ? 'ont' : 'a'} pas encore reçu de demande`, d: 'Cochez ceux à qui écrire, vérifiez le mail, envoyez.', go: 'demandes', btn: 'Demander les documents' });
+  const pret = act.filter(v => v.status === 'pret').length;
+  if (pret) out.push({ n: pret, b: `dossier${pret > 1 ? 's' : ''} prêt${pret > 1 ? 's' : ''} à régulariser`, d: 'Tous les documents du propriétaire sont là.', go: 'cartes', st: 'pret', btn: 'Voir les dossiers' });
+  const gest = act.filter(v => v.intern.length).length;
+  if (gest) out.push({ n: gest, b: `décompte${gest > 1 ? 's' : ''} Gestimmloc à importer`, d: 'Syndic Gestimmloc : rien à demander au propriétaire, à joindre vous-même.', go: 'cartes', st: 'actifs', btn: 'Voir les dossiers' });
+  const eau = act.filter(v => v.missLoc.length).length;
+  if (eau) out.push({ n: eau, b: `compteur${eau > 1 ? 's' : ''} d'eau à demander aux locataires`, d: 'Ouvrez le dossier, bouton « Demander le compteur au locataire ».', go: 'cartes', st: 'actifs', btn: 'Voir les dossiers' });
+  const noMail = new Set(act.filter(v => v.status === 'manquant' && !(v.prop && v.prop.email)).map(v => v.prop ? v.prop.id : '')).size;
+  if (noMail) out.push({ n: noMail, b: `propriétaire${noMail > 1 ? 's' : ''} sans email`, d: 'Impossible de leur écrire tant que l\'email manque.', go: 'proprietaires', btn: 'Compléter' });
+  const ag = [...S.imm.values()].filter(i => i.type === 'copro' && i.cloture && !(i.ag || {})[trackedEnds(i, t).slice(-1)[0]]).length;
+  if (ag) out.push({ n: ag, b: `copropriété${ag > 1 ? 's' : ''} sans date d'AG`, d: 'La date d\'AG déclenche les demandes de documents.', go: 'immeubles', btn: 'Renseigner' });
+  return out;
 }
 function drawSide() {
-  document.querySelectorAll('.nav a').forEach(a => { if (a.dataset.nav === S.view) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
+  document.querySelectorAll('.nav a').forEach(a => { if (a.dataset.nav === (GROUP[S.view] || S.view)) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current'); });
   const ready = !S.boot && KEYS.every(k => S.got[k]);
   const V = ready ? views() : [];
   const act = V.filter(v => v.status === 'pret' || v.status === 'manquant');
-  $('#b-cartes').textContent = act.length || '';
-  $('#b-rel').textContent = ready ? (groups(V, 0).length || '') : '';
+  $('#b-todo').textContent = ready ? (todoItems(V).length || '') : '';
   const camp = $('#camp');
   if (V.length) {
     const r = V.filter(v => v.status === 'regul').length, p = V.filter(v => v.status === 'pret').length, m = V.length - r - p;
@@ -431,9 +458,11 @@ function vTableau() {
   const upcoming = [...S.imm.values()].filter(i => i.cloture).map(i => ({ i, e: nextEnd(i.cloture, t) })).filter(x => diff(t, x.e) <= 120);
   const upG = new Map(); upcoming.forEach(x => { upG.set(x.e, (upG.get(x.e) || 0) + 1); });
   const agMissing = [...S.imm.values()].filter(i => i.type === 'copro' && i.cloture && !(i.ag || {})[trackedEnds(i, t).slice(-1)[0]]).length;
-  return `<div class="head"><div><p class="mut sm">${esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p><h1>Tableau de bord</h1></div><div class="row"><a class="btn pri" href="#cartes">Voir les cartes à réguler</a></div></div>
+  return `<div class="head"><div><p class="mut sm">${esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p><h1>À faire aujourd'hui</h1></div></div>
   ${alert}
-  <section class="grid" aria-label="Chiffres clés">
+  <section class="todo" aria-label="Actions du jour">${(() => { const T = todoItems(V); return T.length ? T.map(x => `<div class="tdi"><span class="n">${x.n}</span><div class="tx"><b>${x.b}</b><span>${x.d}</span></div><button class="btn pri" data-act="todo-go" data-go="${x.go}" data-st="${x.st || ''}">${x.btn}</button></div>`).join('') : '<div class="tdi ok"><span class="n">✓</span><div class="tx"><b>Rien à faire aujourd\'hui</b><span>Toutes les demandes sont à jour. Régul\'Loc vous alertera dès qu\'une relance est à envoyer.</span></div></div>'; })()}</section>
+  <details class="card"><summary style="cursor:pointer;font-weight:700">Vue d'ensemble : chiffres et avancement</summary>
+  <section class="grid" aria-label="Chiffres clés" style="margin-top:14px">
   <div class="card kpi"><span class="lab">${sw(COL.pret)}Prêts à réguler</span><span class="num">${pret}</span><span class="mut sm">Tous les documents sont là</span></div>
   <div class="card kpi"><span class="lab">${sw(COL.manq)}Documents manquants</span><span class="num">${man.length}</span><span class="mut sm">${nbProps ? `Chez ${nbProps} propriétaire${nbProps > 1 ? 's' : ''}` : 'Aucun propriétaire à relancer'}</span></div>
   <div class="card kpi"><span class="lab">${sw('#2A6573')}Relances</span><span class="num">${gToday.length}</span><span class="mut sm">email${gToday.length > 1 ? 's' : ''} à envoyer aujourd'hui · ${g10} dossier${g10 > 1 ? 's' : ''} sur 10 jours</span></div>
@@ -448,24 +477,18 @@ function vTableau() {
   <div class="cols">
   <section class="card c3"><h2>Prochaines clôtures (4 mois)</h2>${upG.size ? `<div class="lst">${[...upG.entries()].sort().map(([e, n]) => `<div class="row"><span class="pill in">${fr(e)}</span><span class="sm">${n} immeuble${n > 1 ? 's' : ''} clôture${n > 1 ? 'nt' : ''} leur exercice — dans ${diff(t, e)} jours</span></div>`).join('')}</div>` : '<p class="mut sm">Aucune clôture dans les 4 prochains mois.</p>'}</section>
   <section class="card c2"><h2>À compléter</h2><div class="lst sm">${agMissing ? `<a href="#immeubles">${agMissing} copropriété${agMissing > 1 ? 's' : ''} sans date d'AG pour le dernier exercice clos</a>` : '<span class="mut">Toutes les dates d\'AG sont renseignées.</span>'}${[...S.prop.values()].filter(p => !p.email).length ? `<a href="#proprietaires">${[...S.prop.values()].filter(p => !p.email).length} propriétaire(s) sans email : ils ne pourront pas être relancés</a>` : ''}</div></section>
-  </div>`;
+  </div></details>`;
 }
 
 /* ---------- vue : cartes ---------- */
 function card(v) {
   const n = v.lot, can = v.prop && v.prop.email;
-  return `<article class="pc"><div class="l">
-  <div class="who"><span class="av">${esc(initials(n.locataire))}</span><div><h3>${esc(n.locataire)}</h3><span class="mut sm">${esc(n.ref)}${n.description ? ' · ' + esc(n.description) : ''}</span></div></div>
-  <div class="addr"><b>${esc(v.imm.nom)}</b>${v.imm.adresse ? '<br>' + esc(v.imm.adresse) : ''}<br><span class="mut">Bailleur : ${esc(v.prop ? v.prop.nom : 'non renseigné')}</span></div>
-  ${v.flags.length ? `<div class="row" style="gap:6px">${v.flags.map(f => pill(f[0], f[1])).join('')}</div>` : ''}
-  <div class="foot"><p class="mut xs">${IC.clock} ${esc(footer(v))}</p><div class="acts">
-  <button class="btn pri sm" data-act="dossier" data-k="${esc(v.key)}">Ouvrir le dossier</button><button class="ib" data-act="fiche" data-id="${esc(v.lot.id)}" aria-label="Fiche et historique" title="Fiche et historique">${IC.fiche}</button>
-  ${v.status === 'manquant' && can ? `<button class="btn sm" data-act="relancer" data-k="${esc(v.key)}">Relancer</button>` : ''}
-  ${v.status === 'pret' ? `<button class="btn sm" data-act="regul" data-k="${esc(v.key)}">Marquer régularisé</button>` : ''}
-  </div></div></div>
-  <div class="r"><div class="rt">${statPill(v)}<div class="stamp" aria-label="Exercice du ${fr(v.debut)} au ${fr(v.fin)}"><small>EXERCICE</small><b>${yearsLabel(v.debut, v.fin)}</b><small>${frs(v.debut)} → ${frs(v.fin)}</small></div></div>
-  <div><p class="cap">Documents</p>${v.docs.map(d => `<div class="doc">${dot(d)}<div><span>${esc(d.label)}</span><small class="${d.statut === 'recu' ? 'mut' : 'kotxt'}">${esc(docNote(d))}</small></div></div>`).join('') || '<p class="mut sm">Aucun document demandé.</p>'}</div>
-  </div></article>`;
+  const miss = v.missing.length ? 'Il manque : ' + v.missing.slice(0, 3).map(d => d.label.replace(/ \(.*\)$/, '')).join(', ') + (v.missing.length > 3 ? ` (+${v.missing.length - 3})` : '') : v.status === 'regul' ? 'Régularisé' : 'Tous les documents du propriétaire sont là';
+  const main = v.status === 'manquant' && can ? `<button class="btn pri" data-act="relancer" data-k="${esc(v.key)}">Relancer</button>` : v.status === 'pret' ? `<button class="btn pri" data-act="regul" data-k="${esc(v.key)}">Marquer régularisé</button>` : `<button class="btn pri" data-act="dossier" data-k="${esc(v.key)}">Ouvrir</button>`;
+  const det = (v.status === 'manquant' && can) || v.status === 'pret' ? `<button class="btn" data-act="dossier" data-k="${esc(v.key)}">Détails</button>` : '';
+  return `<article class="pc2"><div class="who"><span class="av">${esc(initials(n.locataire))}</span><div><h3>${esc(n.locataire)}</h3><span class="mut sm">${esc(n.ref)} · ${esc(v.imm.nom)}</span></div></div>
+  <div class="mid"><div class="row" style="gap:8px">${statPill(v)}<span class="sm">${esc(miss)}</span></div>${v.flags.length ? `<div class="row" style="gap:6px">${v.flags.map(f => pill(f[0], f[1])).join('')}</div>` : ''}</div>
+  <div class="acts">${main}${det}<button class="ib" data-act="fiche" data-id="${esc(v.lot.id)}" aria-label="Fiche et historique" title="Fiche et historique">${IC.fiche}</button></div></article>`;
 }
 function vCartes() {
   const V = views(), f = S.f;
@@ -477,13 +500,12 @@ function vCartes() {
     .sort((a, b) => a.deadline.localeCompare(b.deadline) || ({ manquant: 0, pret: 1, ag: 2, regul: 3 }[a.status] - { manquant: 0, pret: 1, ag: 2, regul: 3 }[b.status]) || a.imm.nom.localeCompare(b.imm.nom) || a.lot.ref.localeCompare(b.lot.ref, 'fr', { numeric: true }));
   const chips = [['actifs', 'À traiter'], ['pret', 'Prêts à réguler'], ['manquant', 'Documents manquants'], ['ag', "En attente d'AG"], ['regul', 'Régularisés']];
   return `<div class="head"><div><h1>Cartes locataires</h1><p class="sub">${cnt('actifs')} locataire${cnt('actifs') > 1 ? 's' : ''} à traiter · ${cnt('regul')} déjà régularisé${cnt('regul') > 1 ? 's' : ''}</p></div>${S.dl ? `<button class="btn" data-act="export-cartes">Exporter la liste (CSV)</button>` : ''}</div>
-  <p class="note">Cette vue ne calcule rien : elle rassemble les pièces et leur état. La régularisation reste faite par vous, dans votre logiciel.</p>
-  <div class="row" style="justify-content:space-between">
+    <div class="row" style="justify-content:space-between">
   <div class="chips" role="group" aria-label="Filtrer par état">${chips.map(([k, l]) => `<button class="chip" data-act="fst" data-v="${k}" aria-pressed="${f.st === k}">${l}<i>${cnt(k)}</i></button>`).join('')}</div>
   <div class="row"><select id="f-fin" aria-label="Exercice" data-filter="fin" style="width:auto"><option value="">Toutes les clôtures</option>${fins.map(x => `<option value="${x}" ${f.fin === x ? 'selected' : ''}>Clôture ${fr(x)}</option>`).join('')}</select>
   <select id="f-imm" aria-label="Immeuble" data-filter="imm" style="width:auto;max-width:220px"><option value="">Tous les immeubles</option>${[...S.imm.values()].sort((a, b) => a.nom.localeCompare(b.nom)).map(i => `<option value="${esc(i.id)}" ${f.imm === i.id ? 'selected' : ''}>${esc(i.nom)}</option>`).join('')}</select>
   <input id="f-q" type="search" data-filter="q" placeholder="Nom, lot, immeuble…" aria-label="Rechercher" value="${esc(f.q)}" style="width:220px"></div></div>
-  ${L.length ? `<div class="cards">${L.map(card).join('')}</div>` : '<div class="empty">Aucune carte pour ce filtre.</div>'}`;
+  ${L.length ? `<div class="cards2">${L.map(card).join('')}</div>` : '<div class="empty">Aucune carte pour ce filtre.</div>'}`;
 }
 
 /* ---------- vue : immeubles ---------- */
@@ -1144,6 +1166,7 @@ const ACT = {
   regul: el => { const v = viewByKey(el.dataset.k); if (!v) return; const ret = S.modal === 'dossier' ? v.key : null; S.ret = null; openModal(`<h2 id="dlg-t">Marquer comme régularisé</h2><p class="sm">${esc(v.lot.locataire)} — ${esc(v.lot.ref)}, ${esc(v.imm.nom)}, exercice clos le ${fr(v.fin)}.${v.missing.length ? ` <b class="kotxt">Attention : ${v.missing.length} document(s) encore à demander.</b>` : ''}</p><form data-form="regul" data-k="${esc(v.key)}" class="imm"><label class="f">Date de la régularisation<input type="date" name="date" value="${TODAY()}" required></label><div class="acts"><button class="btn pri">Confirmer</button><button type="button" class="btn ghost" data-act="close">Annuler</button></div></form>`, 'regul'); S.ret = ret; },
   unregul: () => { const v = curDos(); if (v) saveDos(v, { regularise: null }).then(() => drawDossier()); },
   suspend: () => { const v = curDos(); if (v) saveDos(v, { suspendu: !v.suspendu }).then(() => drawDossier()); },
+  'todo-go': el => { if (el.dataset.st) S.f.st = el.dataset.st; location.hash = el.dataset.go; },
   'loc-mail': el => openLocMail(el.dataset.k),
   'loc-send': async el => { const v = viewByKey(S.locK); if (!v) return closeModal(); const em = applyEdit(buildLocMail(v), edVal()), msg = $('#send-msg'); el.disabled = true; msg.textContent = 'Envoi en cours…';
     try { await S.mcp.callTool('Gmail', 'send_message', { to: [em.to], subject: em.subject, body: em.body, html: em.html, signature: true }); await locRecord(v, em.to); toast(`Email envoyé à ${em.to}.`); closeModal(); refresh(); } catch (e) { msg.className = 'sm kotxt'; msg.textContent = mcpMsg(e); el.disabled = false; } },
@@ -1266,6 +1289,21 @@ const FORMS = {
 document.addEventListener('submit', e => { const f = e.target.closest('form[data-form]'); if (!f) return; e.preventDefault(); const fn = FORMS[f.dataset.form]; if (fn) fn(new FormData(f), f); });
 
 /* ---------- navigation ---------- */
+//GS
+
+function gsRun(q) {
+  const r = $('#gs-res'); q = (q || '').trim().toLowerCase(); if (q.length < 2) { r.hidden = true; r.innerHTML = ''; return; }
+  const has = (...a) => a.join(' ').toLowerCase().includes(q);
+  const lots = [...S.baux.values()].filter(b => has(b.locataire, b.ref, (S.imm.get(b.immeubleId) || {}).nom, (S.prop.get(b.proprietaireId) || {}).nom)).slice(0, 8);
+  const props = [...S.prop.values()].filter(x => has(x.nom, x.email)).slice(0, 5);
+  const imms = [...S.imm.values()].filter(x => has(x.nom, x.adresse)).slice(0, 5);
+  const bt = (act, id, t, sm) => `<button data-act="${act}" data-id="${esc(id)}">${esc(t)}<small>${esc(sm)}</small></button>`;
+  r.innerHTML = (lots.length ? '<h4>Locataires et lots</h4>' + lots.map(b => bt('fiche', b.id, b.locataire || 'Lot vacant', `${b.ref} · ${(S.imm.get(b.immeubleId) || {}).nom || ''}`)).join('') : '') + (props.length ? '<h4>Propriétaires</h4>' + props.map(x => bt('hist-prop', x.id, x.nom, x.email || '')).join('') : '') + (imms.length ? '<h4>Immeubles</h4>' + imms.map(x => bt('hist-imm', x.id, x.nom, x.adresse || '')).join('') : '') || '<p class="sm mut" style="padding:8px 10px">Aucun résultat.</p>';
+  r.hidden = false;
+}
+$('#gs').addEventListener('input', e => gsRun(e.target.value));
+$('#gs-res').addEventListener('click', () => setTimeout(() => { $('#gs-res').hidden = true; $('#gs').value = ''; }, 0));
+document.addEventListener('click', e => { if (!e.target.closest('.gs')) { const r = $('#gs-res'); if (r) r.hidden = true; } });
 const VIEWS = ['tableau', 'demandes', 'cartes', 'immeubles', 'lots', 'proprietaires', 'relances', 'parametres'];
 function route() { const h = location.hash.slice(1); const v = VIEWS.includes(h) ? h : 'tableau'; const changed = v !== S.view; S.view = v; CACHE = null; draw(); if (changed) { window.scrollTo(0, 0); $('#main').focus({ preventScroll: true }); } }
 addEventListener('hashchange', route);
@@ -1285,7 +1323,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 19;
+const APP_VERSION = 20;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
