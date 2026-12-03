@@ -598,10 +598,12 @@ function vProps() {
 
 /* ---------- vue : demandes de documents ---------- */
 S.dem = { sel: new Set(), off: new Set() };
-function demGroups() {
+const askedOf = v => !(S.dem.again && S.dem.again.has(v.key)) && v.relances.some(r => !['appel', 'loc'].includes(r.type));
+function demGroups(asked) {
   const f = S.f, q = (f.dq || '').trim().toLowerCase(), m = new Map();
   for (const v of views()) {
     if (!(v.status === 'manquant' || v.status === 'ag') || !v.missing.length) continue;
+    if (!!asked !== askedOf(v)) continue;
     if (f.dimm && v.imm.id !== f.dimm) continue;
     if (f.ddoc && !v.missing.some(d => d.label === f.ddoc)) continue;
     if (q && ![v.prop && v.prop.nom, v.lot.locataire, v.imm.nom, v.lot.ref].join(' ').toLowerCase().includes(q)) continue;
@@ -615,7 +617,7 @@ const demItems = g => g.items.map(v => ({ ...v, missing: v.missing.filter(d => !
 function demSelected() { return demGroups().filter(g => g.prop && g.prop.email && S.dem.sel.has(g.id)).map(g => ({ g, items: demItems(g) })).filter(x => x.items.length); }
 function demUpd() { const L = demSelected(), n = $('#dem-n'), b = $('#dem-btn'); if (n) n.textContent = `${L.length} propriétaire${L.length > 1 ? 's' : ''} coché${L.length > 1 ? 's' : ''} · ${L.reduce((a, x) => a + x.items.reduce((c, v) => c + v.missing.length, 0), 0)} document(s) demandé(s)`; if (b) b.disabled = !L.length; }
 function vDemandes() {
-  const G = demGroups(), f = S.f, all = views().filter(v => (v.status === 'manquant' || v.status === 'ag') && v.missing.length);
+  const G = demGroups(false), GA = demGroups(true), f = S.f, all = views().filter(v => (v.status === 'manquant' || v.status === 'ag') && v.missing.length);
   const docs = [...new Set(all.flatMap(v => v.missing.map(d => d.label)))].sort();
   return `<div class="head"><div><h1>Demandes de documents</h1><p class="sub">Cochez les propriétaires à qui écrire : chacun reçoit <b>un seul email</b> listant ce qu'il vous manque pour tous ses lots. Décochez un document pour ne pas le demander.</p></div></div>
   <div class="row"><select data-filter="dimm" aria-label="Immeuble" style="width:auto;max-width:240px"><option value="">Tous les immeubles</option>${[...S.imm.values()].sort((a, b) => a.nom.localeCompare(b.nom)).map(i => `<option value="${esc(i.id)}" ${f.dimm === i.id ? 'selected' : ''}>${esc(i.nom)}</option>`).join('')}</select>
@@ -623,7 +625,8 @@ function vDemandes() {
   <input type="search" data-filter="dq" placeholder="Propriétaire, locataire, lot…" aria-label="Rechercher" value="${esc(f.dq || '')}" style="width:240px"></div>
   <div class="card" style="position:sticky;top:8px;z-index:5;flex-direction:row;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:12px 16px"><span id="dem-n" class="sm" style="font-weight:600"></span><div class="acts"><button class="btn sm" data-act="dem-all">Tout cocher</button><button class="btn sm" data-act="dem-none">Tout décocher</button><button class="btn pri" id="dem-btn" data-act="dem-preview" disabled>Aperçu et envoi</button></div></div>
   ${G.length ? G.map(g => { const can = g.prop && g.prop.email; return `<section class="card" style="gap:8px"><label class="ck" style="font-weight:700;font-size:15px"><input type="checkbox" data-demsel="${esc(g.id)}" ${S.dem.sel.has(g.id) && can ? 'checked' : ''} ${can ? '' : 'disabled'}>${esc(g.prop ? g.prop.nom : 'Propriétaire non renseigné')}<span class="mut sm" style="font-weight:400">${can ? esc(g.prop.email) : ''}</span>${can ? '' : '<span class="pill ko">Email manquant</span>'}</label>${g.prop ? `<button class="ib" data-act="hist-prop" data-id="${esc(g.prop.id)}" title="Cartes et historique" aria-label="Cartes et historique">${IC.fiche}</button>` : ''}
-  ${g.items.map(v => { const sent = v.relances.filter(r => !['appel', 'loc'].includes(r.type)).slice(-1)[0]; return `<div style="padding:6px 0 6px 30px;border-top:1px solid var(--line)"><div class="sm"><b>${esc(v.lot.ref)}</b> · ${esc(v.imm.nom)} · ${esc(v.lot.locataire)} ${sent ? `<span class="pill wa">Déjà demandé le ${fr(sent.date)}</span>` : ''}</div><div class="row" style="gap:4px 16px">${v.missing.map(d => `<label class="ck sm"><input type="checkbox" data-demdoc="${esc(v.key + '|' + d.id)}" ${S.dem.off.has(v.key + '|' + d.id) ? '' : 'checked'}>${esc(d.label)}</label>`).join('')}</div></div>`; }).join('')}</section>`; }).join('') : '<div class="empty">Aucun document à demander : tout est reçu, ou aucun lot ne correspond au filtre.</div>'}`;
+  ${g.items.map(v => { const sent = v.relances.filter(r => !['appel', 'loc'].includes(r.type)).slice(-1)[0]; return `<div style="padding:6px 0 6px 30px;border-top:1px solid var(--line)"><div class="sm"><b>${esc(v.lot.ref)}</b> · ${esc(v.imm.nom)} · ${esc(v.lot.locataire)} ${sent ? `<span class="pill wa">Déjà demandé le ${fr(sent.date)}</span>` : ''}</div><div class="row" style="gap:4px 16px">${v.missing.map(d => `<label class="ck sm"><input type="checkbox" data-demdoc="${esc(v.key + '|' + d.id)}" ${S.dem.off.has(v.key + '|' + d.id) ? '' : 'checked'}>${esc(d.label)}</label>`).join('')}</div></div>`; }).join('')}</section>`; }).join('') : '<div class="empty">Aucune demande à envoyer pour l\'instant : tout a été demandé ou reçu, ou aucun lot ne correspond au filtre.</div>'}
+  ${GA.length ? `<details class="card" style="margin-top:18px"><summary style="cursor:pointer;font-weight:700;font-size:15px">Déjà demandés (${GA.length} propriétaire${GA.length > 1 ? 's' : ''}) · en attente de leurs documents</summary><div class="lst" style="margin-top:12px">${GA.map(g => `<div style="padding:10px 0;border-top:1px solid var(--line)"><div class="row" style="justify-content:space-between"><div><b>${esc(g.prop ? g.prop.nom : 'Propriétaire non renseigné')}</b> <span class="mut sm">${esc(g.prop && g.prop.email || '')}</span></div><div class="row" style="gap:6px">${g.prop ? `<button class="ib" data-act="hist-prop" data-id="${esc(g.prop.id)}" title="Cartes et historique" aria-label="Cartes et historique">${IC.fiche}</button>` : ''}<button class="btn sm" data-act="dem-again" data-keys="${esc(g.items.map(v => v.key).join(','))}">Demander à nouveau</button></div></div>${g.items.map(v => { const sent = v.relances.filter(r => !['appel', 'loc'].includes(r.type)).slice(-1)[0]; return `<div class="sm" style="padding:4px 0 0 4px"><b>${esc(v.lot.ref)}</b> · ${esc(v.imm.nom)} · ${esc(v.lot.locataire)} <span class="pill wa">Demandé le ${fr(sent.date)}</span><br><span class="mut xs">Manque : ${esc(v.missing.map(d => d.label).join(', '))}</span></div>`; }).join('')}</div>`).join('')}</div></details>` : ''}`;
 }
 async function demPreview() {
   const L = demSelected(); if (!L.length) return;
@@ -1221,6 +1224,7 @@ const ACT = {
   suspend: () => { const v = curDos(); if (v) saveDos(v, { suspendu: !v.suspendu }).then(() => drawDossier()); },
   'todo-go': el => { if (el.dataset.st) S.f.st = el.dataset.st; location.hash = el.dataset.go; },
   'piece-del': el => { const b = S.baux.get(el.dataset.id); if (!b) return; const q = (b.pieces || []).find(x => x.pid === el.dataset.p); if (!q) return; confirmBox('Supprimer ce document ?', `« ${q.name} » sera supprimé de la fiche.`, 'Supprimer', () => { saveColl('baux', S.baux, { ...b, pieces: b.pieces.filter(x => x.pid !== q.pid) }); if (S.assets) S.assets.delete(q.fileId).catch(() => { }); openFiche(b.id); }); },
+  'dem-again': el => { S.dem.again = S.dem.again || new Set(); el.dataset.keys.split(',').forEach(k => S.dem.again.add(k)); refresh(); },
   'loc-mail': el => openLocMail(el.dataset.k),
   'loc-send': async el => { const v = viewByKey(S.locK); if (!v) return closeModal(); const em = applyEdit(buildLocMail(v), edVal()), msg = $('#send-msg'); el.disabled = true; msg.textContent = 'Envoi en cours…';
     try { await S.mcp.callTool('Gmail', 'send_message', { to: [em.to], subject: em.subject, body: em.body, html: em.html, signature: true }); await locRecord(v, em.to); toast(`Email envoyé à ${em.to}.`); closeModal(); refresh(); } catch (e) { msg.className = 'sm kotxt'; msg.textContent = mcpMsg(e); el.disabled = false; } },
@@ -1380,7 +1384,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 23;
+const APP_VERSION = 24;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
