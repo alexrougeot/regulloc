@@ -124,6 +124,44 @@ fieldset{border:1px solid var(--line);border-radius:12px;padding:12px 14px;margi
 .gs{position:relative;margin:4px 12px 10px}.gs input{width:100%;min-height:40px;border-radius:10px;border:1px solid #2A6573;background:#12404C;color:#fff;padding:0 12px;font-size:13px}.gs input::placeholder{color:#9FBFC5}.gsr{position:absolute;left:0;right:0;top:44px;z-index:30;background:#fff;color:#16323B;border-radius:10px;box-shadow:0 8px 24px #0004;max-height:60vh;overflow:auto;padding:6px}.gsr button{display:block;width:100%;text-align:left;border:0;background:transparent;padding:8px 10px;border-radius:8px;font:500 13px Inter,system-ui,sans-serif;color:#16323B;cursor:pointer}.gsr button:hover{background:#E8F1F3}.gsr small{display:block;color:#5B7077;font-size:11px}.gsr h4{margin:6px 10px 2px;font-size:11px;text-transform:uppercase;color:#5B7077}
 .todo{display:grid;gap:12px;margin:0 0 22px}.tdi{display:flex;align-items:center;gap:16px;padding:16px 18px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#DDE4E7)}.tdi .n{min-width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:#F2A65A;color:#3A2200;font:800 22px Inter,system-ui,sans-serif}.tdi.ok .n{background:#5FB8A8;color:#06302A}.tdi .tx{flex:1}.tdi .tx b{display:block;font-size:16px}.tdi .tx span{color:var(--mut);font-size:13px}
 .pc2{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px 16px;border-radius:14px;background:var(--card,#fff);border:1px solid var(--line,#DDE4E7)}.pc2 .who{flex:1 1 230px}.pc2 .mid{flex:2 1 280px;display:flex;flex-direction:column;gap:6px}.pc2 .acts{display:flex;gap:8px;align-items:center}.cards2{display:grid;gap:10px}
+
+/* ===== v21 : palette vive, cartes et parc plus visuels ===== */
+:root{--bg:light-dark(#EEF2FB,#0C1118);--card:light-dark(#FFFFFF,#151C26);--ink:light-dark(#101828,#EAF0F7);--mut:light-dark(#475467,#A9B6C6);--line:light-dark(#DCE3F0,#263245);--soft:light-dark(#F5F7FD,#1A2330);
+--side:#12161C;--acc:light-dark(#1570EF,#5CA3FF);--accInk:#fff;--yel:#FFD21F;
+--okb:light-dark(#D1FADF,#0E3B26);--okf:light-dark(#05603A,#7CE0AA);--kob:light-dark(#FEE4E2,#4A1B17);--kof:light-dark(#B42318,#FDA29B);
+--wab:light-dark(#FEF0C7,#4A3208);--waf:light-dark(#93370D,#FEC84B);--inb:light-dark(#D1E9FF,#12315A);--inf:light-dark(#175CD3,#84CAFF)}
+body{background:linear-gradient(180deg,var(--bg),light-dark(#E6ECF8,#0C1118)) fixed}
+.side{background:linear-gradient(180deg,#12161C,#1B2330)}
+.nav a{color:#D5DDE8;font-weight:600}.nav a:hover{background:#273244;color:#fff}.nav a[aria-current=page]{background:var(--yel);color:#111}
+.nav a[aria-current=page] svg{color:#111}
+.btn.pri{background:linear-gradient(180deg,#2E86FF,#1570EF);border-color:#1259C9;box-shadow:0 2px 8px #1570EF55}.btn.pri:hover{filter:brightness(1.08)}
+.btn{border-radius:12px}
+.card,.tdi,.pc2{box-shadow:0 1px 2px #1018280d,0 6px 18px #1018280a}
+.tabs{background:light-dark(#D9E2F5,#1E2937)}.tabs a[aria-current=page]{background:var(--yel);color:#111;box-shadow:0 2px 6px #0003}
+.tdi{border-left:6px solid #F79009}.tdi.ok{border-left-color:#12B76A}.tdi .n{background:#F79009;color:#fff}.tdi.ok .n{background:#12B76A;color:#fff}
+.head h1{font-size:clamp(26px,3.2vw,34px)}
+.bdg{background:#FFD21F;color:#111}.bdg.b2{background:#1570EF;color:#fff}
+.pill{font-weight:700}
+.st-regul{--c:#12B76A}.st-pret{--c:#2E90FA}.st-manquant{--c:#F79009}.st-ag{--c:#8B5CF6}.st-vac{--c:#98A2B3}
+.grp{margin:0 0 26px}.gh{display:flex;align-items:center;gap:14px;flex-wrap:wrap;padding:10px 4px 12px}.gh h2{font-size:19px}.gh .ad{color:var(--mut);font-size:13px;flex:1 1 200px}
+.seg3{display:flex;height:10px;border-radius:99px;overflow:hidden;background:light-dark(#E4E9F4,#243044);width:180px}.seg3 i{display:block;height:100%}
+.cards3{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,330px),1fr));gap:16px}
+.pc3{display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:16px;background:var(--card);border:1px solid var(--line);border-top:6px solid var(--c,#98A2B3);box-shadow:0 1px 2px #1018280d,0 8px 22px #10182810;transition:transform .15s,box-shadow .15s}.pc3:hover{transform:translateY(-2px);box-shadow:0 12px 28px #10182822}
+.pc3 .top{display:flex;align-items:center;gap:12px}.pc3 .top .nm{flex:1}.pc3 h3{font-size:16px}.pc3 .sub2{color:var(--mut);font-size:13px}
+.pc3 .av{background:var(--c);color:#fff;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;font:800 15px Inter,sans-serif}
+.pbar{height:8px;border-radius:99px;background:light-dark(#E4E9F4,#243044);overflow:hidden}.pbar i{display:block;height:100%;background:var(--c);border-radius:99px}
+.pc3 .pt{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-top:4px}
+.dcs{display:flex;flex-wrap:wrap;gap:6px}.dc{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600}.dc.ok{background:var(--okb);color:var(--okf)}.dc.ko{background:var(--wab);color:var(--waf)}.dc.in{background:var(--inb);color:var(--inf)}
+.pc3 .acts{display:flex;gap:8px;margin-top:auto;align-items:center}.pc3 .acts .btn.pri{flex:1}
+.imm2{margin:0 0 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden;box-shadow:0 1px 2px #1018280d,0 8px 22px #1018280d}
+.imm2>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 18px;background:linear-gradient(90deg,var(--c,#1570EF)18,transparent 60%);border-left:8px solid var(--c,#1570EF)}
+.imm2>summary::-webkit-details-marker{display:none}.imm2 .ih{flex:1 1 260px}.imm2 .ih h2{font-size:18px}.imm2 .ih p{color:var(--mut);font-size:13px}
+.imm2 .stats{display:flex;gap:18px;align-items:center}.imm2 .stat{text-align:center}.imm2 .stat b{display:block;font:800 20px 'Plus Jakarta Sans',Inter,sans-serif}.imm2 .stat span{font-size:11.5px;color:var(--mut)}
+.imm2 .chev{transition:transform .2s;color:var(--mut)}.imm2[open] .chev{transform:rotate(90deg)}
+.imm2 .bd{padding:6px 18px 18px;display:flex;flex-direction:column;gap:14px}
+.lts{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,210px),1fr));gap:10px}
+.lt{display:flex;flex-direction:column;gap:2px;text-align:left;padding:10px 12px;border-radius:12px;border:1px solid var(--line);border-left:6px solid var(--c,#98A2B3);background:var(--soft);cursor:pointer;font:inherit;color:var(--ink)}.lt:hover{background:var(--card);box-shadow:0 4px 14px #10182818}
+.lt b{font-size:14px}.lt span{font-size:12.5px;color:var(--mut)}.lt.add{border-style:dashed;border-left-width:1px;align-items:center;justify-content:center;color:var(--acc);font-weight:700;min-height:62px}
 </style>
 <script src="shim.js"></script>
 <script>/*! xlsx.js (C) 2013-present SheetJS -- http://sheetjs.com */
@@ -158,8 +196,8 @@ var o=[];var l=Array.isArray(e);for(f=n.s.c;f<=n.e.c;++f)s[f]=ya(f);for(var c=n.
 <div class="nm"><b>Régul'<span>Loc</span></b><small>Régularisation des charges</small></div>
 </div>
 <nav class="nav" aria-label="Sections">
-<a href="#tableau" data-nav="tableau"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="t">À faire</span><span class="bdg" id="b-todo"></span></a>
-<a href="#cartes" data-nav="dossiers"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 8v8M15 9h3.5M15 12.5h3.5M5.5 9H9"/></svg><span class="t">Dossiers</span></a>
+<a href="#tableau" data-nav="tableau"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="3" width="7" height="9" rx="1.5"/><rect x="14" y="3" width="7" height="5" rx="1.5"/><rect x="14" y="12" width="7" height="9" rx="1.5"/><rect x="3" y="16" width="7" height="5" rx="1.5"/></svg><span class="t">Menu</span><span class="bdg" id="b-todo"></span></a>
+<a href="#cartes" data-nav="dossiers"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="2.5" y="5" width="19" height="14" rx="2"/><path d="M12 8v8M15 9h3.5M15 12.5h3.5M5.5 9H9"/></svg><span class="t">Cartes locataires</span></a>
 <a href="#immeubles" data-nav="parc"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="4" y="3" width="16" height="18" rx="1.5"/><path d="M9 7h1.5M13.5 7H15M9 11h1.5M13.5 11H15M9 15h1.5M13.5 15H15"/></svg><span class="t">Parc</span></a>
 <a href="#parametres" data-nav="parametres"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 6h9M17 6h3M4 12h3M11 12h9M4 18h11M19 18h1"/><circle cx="15" cy="6" r="2"/><circle cx="9" cy="12" r="2"/><circle cx="17" cy="18" r="2"/></svg><span class="t">Réglages</span></a>
 </nav>
@@ -369,7 +407,7 @@ const IC = {
 const dot = d => d.statut === 'recu' ? `<span class="dot ok">${IC.ok}</span>` : `<span class="dot ko">${IC.ko}</span>`;
 const docNote = d => d.statut === 'recu' ? `Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : d.interne ? 'À importer depuis Gestimmloc (rien à demander au propriétaire)' : d.locataire ? 'À demander au locataire (photo du compteur)' : 'À demander';
 const sw = c => `<span class="sw" style="background:${c}"></span>`;
-const COL = { regul: '#0F6E7A', pret: '#5FB8A8', manq: '#F0A04B', ag: '#9CC3E6' };
+const COL = { regul: '#12B76A', pret: '#2E90FA', manq: '#F79009', ag: '#8B5CF6' };
 
 let raf = 0;
 function refresh() { CACHE = null; if (!raf) raf = requestAnimationFrame(() => { raf = 0; draw(); }); }
@@ -458,7 +496,7 @@ function vTableau() {
   const upcoming = [...S.imm.values()].filter(i => i.cloture).map(i => ({ i, e: nextEnd(i.cloture, t) })).filter(x => diff(t, x.e) <= 120);
   const upG = new Map(); upcoming.forEach(x => { upG.set(x.e, (upG.get(x.e) || 0) + 1); });
   const agMissing = [...S.imm.values()].filter(i => i.type === 'copro' && i.cloture && !(i.ag || {})[trackedEnds(i, t).slice(-1)[0]]).length;
-  return `<div class="head"><div><p class="mut sm">${esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p><h1>À faire aujourd'hui</h1></div></div>
+  return `<div class="head"><div><p class="mut sm">${esc(new Date().toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }))}</p><h1>Menu</h1><p class="sub">À faire aujourd'hui</p></div></div>
   ${alert}
   <section class="todo" aria-label="Actions du jour">${(() => { const T = todoItems(V); return T.length ? T.map(x => `<div class="tdi"><span class="n">${x.n}</span><div class="tx"><b>${x.b}</b><span>${x.d}</span></div><button class="btn pri" data-act="todo-go" data-go="${x.go}" data-st="${x.st || ''}">${x.btn}</button></div>`).join('') : '<div class="tdi ok"><span class="n">✓</span><div class="tx"><b>Rien à faire aujourd\'hui</b><span>Toutes les demandes sont à jour. Régul\'Loc vous alertera dès qu\'une relance est à envoyer.</span></div></div>'; })()}</section>
   <details class="card"><summary style="cursor:pointer;font-weight:700">Vue d'ensemble : chiffres et avancement</summary>
@@ -482,12 +520,15 @@ function vTableau() {
 
 /* ---------- vue : cartes ---------- */
 function card(v) {
-  const n = v.lot, can = v.prop && v.prop.email;
-  const miss = v.missing.length ? 'Il manque : ' + v.missing.slice(0, 3).map(d => d.label.replace(/ \(.*\)$/, '')).join(', ') + (v.missing.length > 3 ? ` (+${v.missing.length - 3})` : '') : v.status === 'regul' ? 'Régularisé' : 'Tous les documents du propriétaire sont là';
+  const n = v.lot, can = v.prop && v.prop.email, tot = v.docs.length, got = v.docs.filter(d => d.statut === 'recu').length, pct = tot ? Math.round(got / tot * 100) : 100;
+  const short = d => d.label.replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
   const main = v.status === 'manquant' && can ? `<button class="btn pri" data-act="relancer" data-k="${esc(v.key)}">Relancer</button>` : v.status === 'pret' ? `<button class="btn pri" data-act="regul" data-k="${esc(v.key)}">Marquer régularisé</button>` : `<button class="btn pri" data-act="dossier" data-k="${esc(v.key)}">Ouvrir</button>`;
   const det = (v.status === 'manquant' && can) || v.status === 'pret' ? `<button class="btn" data-act="dossier" data-k="${esc(v.key)}">Détails</button>` : '';
-  return `<article class="pc2"><div class="who"><span class="av">${esc(initials(n.locataire))}</span><div><h3>${esc(n.locataire)}</h3><span class="mut sm">${esc(n.ref)} · ${esc(v.imm.nom)}</span></div></div>
-  <div class="mid"><div class="row" style="gap:8px">${statPill(v)}<span class="sm">${esc(miss)}</span></div>${v.flags.length ? `<div class="row" style="gap:6px">${v.flags.map(f => pill(f[0], f[1])).join('')}</div>` : ''}</div>
+  return `<article class="pc3 st-${v.status}"><div class="top"><span class="av">${esc(initials(n.locataire))}</span><div class="nm"><h3>${esc(n.locataire)}</h3><span class="sub2">${esc(n.ref)}${n.description ? ' · ' + esc(n.description) : ''}</span></div></div>
+  <div class="row" style="gap:6px">${statPill(v)}</div>
+  <div><div class="pbar" role="img" aria-label="${got} documents reçus sur ${tot}"><i style="width:${pct}%"></i></div><div class="pt"><span>${got} / ${tot} documents reçus</span><span>${v.prop ? esc(v.prop.nom) : 'Bailleur non renseigné'}</span></div></div>
+  <div class="dcs">${v.docs.map(d => `<span class="dc ${d.statut === 'recu' ? 'ok' : d.interne || d.locataire ? 'in' : 'ko'}" title="${esc(docNote(d))}">${d.statut === 'recu' ? '✓' : d.interne ? '⌂' : d.locataire ? '☺' : '○'} ${esc(short(d))}</span>`).join('')}</div>
+  ${v.flags.length ? `<div class="row" style="gap:6px">${v.flags.map(f => pill(f[0], f[1])).join('')}</div>` : ''}
   <div class="acts">${main}${det}<button class="ib" data-act="fiche" data-id="${esc(v.lot.id)}" aria-label="Fiche et historique" title="Fiche et historique">${IC.fiche}</button></div></article>`;
 }
 function vCartes() {
@@ -505,23 +546,31 @@ function vCartes() {
   <div class="row"><select id="f-fin" aria-label="Exercice" data-filter="fin" style="width:auto"><option value="">Toutes les clôtures</option>${fins.map(x => `<option value="${x}" ${f.fin === x ? 'selected' : ''}>Clôture ${fr(x)}</option>`).join('')}</select>
   <select id="f-imm" aria-label="Immeuble" data-filter="imm" style="width:auto;max-width:220px"><option value="">Tous les immeubles</option>${[...S.imm.values()].sort((a, b) => a.nom.localeCompare(b.nom)).map(i => `<option value="${esc(i.id)}" ${f.imm === i.id ? 'selected' : ''}>${esc(i.nom)}</option>`).join('')}</select>
   <input id="f-q" type="search" data-filter="q" placeholder="Nom, lot, immeuble…" aria-label="Rechercher" value="${esc(f.q)}" style="width:220px"></div></div>
-  ${L.length ? `<div class="cards2">${L.map(card).join('')}</div>` : '<div class="empty">Aucune carte pour ce filtre.</div>'}`;
+  ${L.length ? (() => { const G = new Map(); for (const v of L) { if (!G.has(v.imm.id)) G.set(v.imm.id, []); G.get(v.imm.id).push(v); } return [...G.values()].map(A => { const im = A[0].imm, c = k => A.filter(v => v.status === k).length, w = k => (c(k) / A.length * 100).toFixed(1); return `<section class="grp"><header class="gh"><h2>${esc(im.nom)}</h2><span class="ad">${esc(im.adresse || '')}</span><div class="seg3" title="${c('regul')} régularisé · ${c('pret')} prêt · ${c('manquant')} manquant · ${c('ag')} AG"><i style="width:${w('regul')}%;background:${COL.regul}"></i><i style="width:${w('pret')}%;background:${COL.pret}"></i><i style="width:${w('manquant')}%;background:${COL.manq}"></i><i style="width:${w('ag')}%;background:${COL.ag}"></i></div><span class="sm mut">${A.length} locataire${A.length > 1 ? 's' : ''}</span></header><div class="cards3">${A.map(card).join('')}</div></section>`; }).join(''); })() : '<div class="empty">Aucune carte pour ce filtre.</div>'}`;
 }
 
 /* ---------- vue : immeubles ---------- */
 function vImmeubles() {
   const t = TODAY(), list = [...S.imm.values()].sort((a, b) => a.nom.localeCompare(b.nom));
-  const V = views(), nLots = id => [...S.baux.values()].filter(b => b.immeubleId === id && b.locataire && !(b.sortie && b.sortie < t)).length, nVac = id => [...S.baux.values()].filter(b => b.immeubleId === id && !b.locataire && !b.sortie).length;
-  return `<div class="head"><div><h1>Immeubles &amp; exercices</h1><p class="sub">${list.length} immeuble${list.length > 1 ? 's' : ''} · ${S.baux.size} lot${S.baux.size > 1 ? 's' : ''} et locataires enregistrés</p></div><div class="row"><button class="btn" data-act="csv">Importer un fichier</button><button class="btn pri" data-act="imm-new">Ajouter un immeuble</button></div></div>
-  <p class="note">Pour chaque copropriété, notez la date de l'AG qui approuve les comptes : les demandes de documents partent ${S.settings.delai} jours après. Pour une monopropriété ou une maison, elles partent ${S.settings.delai} jours après la clôture.</p>
-  ${list.length ? list.map(i => {
-    const ends = trackedEnds(i, t), ne = nextEnd(i.cloture, t);
-    return `<section class="card imm"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h2>${esc(i.nom)}</h2><p class="mut sm">${esc(i.adresse || '')}${i.adresse ? ' · ' : ''}${TYPES[i.type] || ''}${i.syndic ? ' · Syndic : ' + esc(i.syndic) : ''} · ${nLots(i.id)} lot${nLots(i.id) > 1 ? 's' : ''} occupé${nLots(i.id) > 1 ? 's' : ''}${nVac(i.id) ? ` · ${nVac(i.id)} vacant${nVac(i.id) > 1 ? 's' : ''}` : ''}</p></div>
-    <div class="row" style="gap:4px"><span class="pill in">Clôture au ${frs(endOn(2025, i.cloture))}</span><button class="btn sm" data-act="lot-new" data-imm="${esc(i.id)}">+ Lot</button><button class="ib" data-act="hist-imm" data-id="${esc(i.id)}" aria-label="Cartes et historique de ${esc(i.nom)}" title="Cartes et historique">${IC.fiche}</button><button class="ib" data-act="imm-edit" data-id="${esc(i.id)}" aria-label="Modifier ${esc(i.nom)}">${IC.edit}</button><button class="ib" data-act="imm-del" data-id="${esc(i.id)}" aria-label="Supprimer ${esc(i.nom)}">${IC.del}</button></div></div>
-    ${ends.map(fin => { const deb = startOf(fin, i.cloture), L = V.filter(v => v.imm.id === i.id && v.fin === fin), c = k => L.filter(v => v.status === k).length;
-      return `<div class="exo"><b class="sm">Exercice du ${fr(deb)} au ${fr(fin)}</b>${i.type === 'copro' ? `<label class="ag">AG / approbation des comptes <input type="date" data-ag="${esc(i.id)}" data-fin="${fin}" value="${esc((i.ag || {})[fin] || '')}"></label>` : ''}<span class="sm mut">${L.length} locataire${L.length > 1 ? 's' : ''} : ${c('regul')} régularisé${c('regul') > 1 ? 's' : ''}, ${c('pret')} prêt${c('pret') > 1 ? 's' : ''}, ${c('manquant')} en attente de documents${c('ag') ? `, ${c('ag')} en attente d'AG` : ''}</span><span class="pill ${diff(t, deadlineOf(deb)) <= 60 ? 'wa' : 'ne'}">Échéance ${fr(deadlineOf(deb))}</span></div>`; }).join('')}
-    <p class="mut xs">Exercice en cours : clôture le ${fr(ne)} (dans ${diff(t, ne)} jours) · Documents demandés : ${esc(docsFrom(i, startOf(ends[ends.length - 1], i.cloture), ends[ends.length - 1]).map(d => d.label).join(', ') || 'aucun')}</p></section>`;
-  }).join('') : `<div class="empty">Aucun immeuble pour l'instant.<div class="acts" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="imm-new">Ajouter un immeuble</button></div></div>`}`;
+  const V = views(), q = (S.f.iq || '').trim().toLowerCase();
+  const lotsOf = id => [...S.baux.values()].filter(b => b.immeubleId === id && !(b.sortie && b.sortie < t)).sort((a, b) => String(a.ref).localeCompare(String(b.ref), 'fr', { numeric: true }));
+  const shown = list.filter(i => !q || [i.nom, i.adresse, i.syndic, ...lotsOf(i.id).map(b => b.locataire)].join(' ').toLowerCase().includes(q));
+  const openAll = shown.length <= 6;
+  return `<div class="head"><div><h1>Parc</h1><p class="sub">${list.length} immeuble${list.length > 1 ? 's' : ''} · ${S.baux.size} lot${S.baux.size > 1 ? 's' : ''}</p></div><div class="row"><button class="btn" data-act="csv">Importer un fichier</button><button class="btn pri" data-act="imm-new">Ajouter un immeuble</button></div></div>
+  <div class="row" style="margin:0 0 16px"><input id="f-iq" type="search" data-filter="iq" placeholder="Filtrer les immeubles, adresses, locataires…" aria-label="Filtrer les immeubles" value="${esc(S.f.iq || '')}" style="max-width:420px"></div>
+  ${shown.length ? shown.map(i => {
+    const ends = trackedEnds(i, t), ne = nextEnd(i.cloture, t), L = lotsOf(i.id), occ = L.filter(b => b.locataire).length, vac = L.length - occ;
+    const VV = V.filter(v => v.imm.id === i.id), c = k => VV.filter(v => v.status === k).length, w = k => VV.length ? (c(k) / VV.length * 100).toFixed(1) : 0;
+    const col = i.type === 'copro' ? '#8B5CF6' : '#1570EF';
+    return `<details class="imm2" style="--c:${col}" ${openAll ? 'open' : ''}><summary><svg class="chev" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path d="m9 6 6 6-6 6"/></svg><div class="ih"><h2>${esc(i.nom)}</h2><p>${esc(i.adresse || '')}${i.adresse ? ' · ' : ''}${TYPES[i.type] || ''}${i.syndic ? ' · Syndic : ' + esc(i.syndic) : ''} · clôture au ${frs(endOn(2025, i.cloture))}</p></div>
+    <div class="stats"><div class="stat"><b>${occ}</b><span>locataire${occ > 1 ? 's' : ''}</span></div>${vac ? `<div class="stat"><b>${vac}</b><span>vacant${vac > 1 ? 's' : ''}</span></div>` : ''}<div><div class="seg3" style="width:120px"><i style="width:${w('regul')}%;background:${COL.regul}"></i><i style="width:${w('pret')}%;background:${COL.pret}"></i><i style="width:${w('manquant')}%;background:${COL.manq}"></i><i style="width:${w('ag')}%;background:${COL.ag}"></i></div><span class="xs mut">${c('regul')}/${VV.length} régularisés</span></div></div>
+    <div class="row" style="gap:4px"><button class="btn sm" data-act="lot-new" data-imm="${esc(i.id)}">+ Lot</button><button class="ib" data-act="hist-imm" data-id="${esc(i.id)}" aria-label="Cartes et historique de ${esc(i.nom)}" title="Cartes et historique">${IC.fiche}</button><button class="ib" data-act="imm-edit" data-id="${esc(i.id)}" aria-label="Modifier ${esc(i.nom)}">${IC.edit}</button><button class="ib" data-act="imm-del" data-id="${esc(i.id)}" aria-label="Supprimer ${esc(i.nom)}">${IC.del}</button></div></summary>
+    <div class="bd">
+    ${ends.map(fin => { const deb = startOf(fin, i.cloture); return `<div class="exo"><b class="sm">Exercice du ${fr(deb)} au ${fr(fin)}</b>${i.type === 'copro' ? `<label class="ag">AG / approbation des comptes <input type="date" data-ag="${esc(i.id)}" data-fin="${fin}" value="${esc((i.ag || {})[fin] || '')}"></label>` : ''}<span class="pill ${diff(t, deadlineOf(deb)) <= 60 ? 'wa' : 'ne'}">Échéance ${fr(deadlineOf(deb))}</span></div>`; }).join('')}
+    <div class="lts">${L.map(b => { const v = VV.find(x => x.lot.id === b.id), st = !b.locataire ? 'vac' : v ? v.status : 'vac'; const own = (S.prop.get(b.proprietaireId) || {}).nom || 'Propriétaire ?'; return `<button class="lt st-${st}" data-act="fiche" data-id="${esc(b.id)}"><b>${esc(b.ref)}${b.description ? ' · ' + esc(b.description) : ''}</b><span>${b.locataire ? esc(b.locataire) : 'Vacant'}</span><span>${esc(own)}</span></button>`; }).join('')}<button class="lt add" data-act="lot-new" data-imm="${esc(i.id)}">+ Ajouter un lot</button></div>
+    <p class="mut xs">Documents demandés : ${esc(docsFrom(i, startOf(ends[ends.length - 1], i.cloture), ends[ends.length - 1]).map(d => d.label).join(', ') || 'aucun')} · ${i.type === 'copro' ? `Demandes ${S.settings.delai} jours après l'AG` : `Demandes ${S.settings.delai} jours après la clôture`}</p>
+    </div></details>`;
+  }).join('') : `<div class="empty">${list.length ? 'Aucun immeuble pour cette recherche.' : 'Aucun immeuble pour l\'instant.'}<div class="acts" style="justify-content:center;margin-top:14px"><button class="btn pri" data-act="imm-new">Ajouter un immeuble</button></div></div>`}`;
 }
 
 /* ---------- vue : lots ---------- */
@@ -1323,7 +1372,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 20;
+const APP_VERSION = 21;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
