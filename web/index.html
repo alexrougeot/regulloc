@@ -263,6 +263,9 @@ const relLabel = r => r.type === 'appel' ? 'Appel noté' : r.type === 'echeance'
 function makeView(imm, lot, fin, debut, t) {
   const key = `${lot.id}__${fin}`, rec = S.dos.get(key), prop = S.prop.get(lot.proprietaireId) || null;
   let docs = rec && rec.docs ? rec.docs : docsFrom(imm, debut, fin, lot);
+  const hasC = docs.some(d => d.id === 'compteur_eau');
+  if (lot.eauCharges && !hasC) docs = [...docs, { id: 'compteur_eau', label: "Relevé de compteur d'eau du locataire (index de début et de fin de période)", statut: 'manquant' }];
+  else if (!lot.eauCharges && hasC) docs = docs.filter(d => d.id !== 'compteur_eau' || d.statut === 'recu');
   if (isGest(imm)) docs = docs.map(d => d.id === 'decompte' && !d.interne ? { ...d, interne: true, label: d.label.replace(/ \(Gestimmloc, à importer\)$/, '') + ' (Gestimmloc, à importer)' } : d);
   const ag = (imm.ag || {})[fin] || '';
   const v = { key, imm, lot, prop, fin, debut, ag, rec, docs, relances: rec && rec.relances ? rec.relances : [], regul: rec && rec.regularise || null, suspendu: !!(rec && rec.suspendu), deadline: deadlineOf(debut), next: null, dueSeq: false, dueEch: false };
@@ -708,7 +711,7 @@ function drawDossier(first) {
 }
 function curDos() { return viewByKey(S.dk); }
 const SHARE_RE = /taxe fonci|teom|nettoy|entretien|[ée]lectric|\beau\b|chauffage|ordures|gardien|ascenseur|parties communes/i;
-const isShared = d => ['tf', 'eau', 'factures', 'chauffage'].includes(d.id) || SHARE_RE.test(d.label || '');
+const isShared = d => d.id !== 'compteur_eau' && !/compteur/i.test(d.label || '') && (['tf', 'eau', 'factures', 'chauffage'].includes(d.id) || SHARE_RE.test(d.label || ''));
 async function shareDoc(v, d) {
   if (d.statut !== 'recu' || !isShared(d)) return 0; let n = 0;
   for (const w of views()) {
@@ -790,6 +793,7 @@ function lotForm(b, immId, propId, flow) {
   <label class="f">Nouvelle adresse du locataire (s'il est parti)<input name="adresse2" value="${esc(e.adresse2 || '')}"></label></div>
   <fieldset><legend>Documents à demander pour ce lot</legend><p class="xs mut">Décochez ce qui n'est pas nécessaire chez ce propriétaire (ex. la facture d'eau).</p>
   <div data-lotdocs>${lotDocsList(imm, b)}</div>
+  <label class="ck" style="margin-top:6px"><input type="checkbox" name="eauc" value="1" ${b && b.eauCharges ? 'checked' : ''}> <span>L'eau est dans les charges de ce locataire : demander le relevé de compteur d'eau</span></label>
   <label class="f" style="margin-top:6px">Documents en plus, pour ce lot seulement (un par ligne)<textarea name="dplus" rows="2" placeholder="Ex. Facture d'eau chaude">${esc(((b && b.docsPlus) || []).join('\n'))}</textarea></label></fieldset>
   <div class="acts"><button class="btn pri">Enregistrer</button><button type="button" class="btn ghost" data-act="close">Annuler</button></div></form>`);
   const sel = $('#modal [name=prop]'); if (sel && e.proprietaireId) sel.value = e.proprietaireId;
@@ -962,6 +966,7 @@ const FIELDS = [
   { k: 'cloture', l: "Clôture de l'exercice", t: h => /(cloture|exercice)/.test(h) },
   { k: 'syndic', l: 'Syndic', t: h => /syndic/.test(h) },
   { k: 'entree', l: "Date d'entrée du locataire", t: h => /(entree|debut (du )?bail|arrivee)/.test(h) },
+  { k: 'eau_charges', l: 'Eau comprise dans les charges (oui/non)', t: h => /\beau\b/.test(h) && /(charge|compris|inclus|compteur)/.test(h) },
   { k: 'sortie', l: 'Date de sortie du locataire', t: h => /(sortie|fin (du )?bail|depart)/.test(h) },
   { k: 'proprietaire', l: 'Propriétaire', t: h => /(propri|bailleur)/.test(h) },
   { k: 'locataire', l: 'Locataire', t: h => (/(locataire|occupant|preneur)/.test(h) && !/(mail|courriel|tel|phone|mobile|date|entree|sortie)/.test(h)) || h === 'nom' },
@@ -1032,7 +1037,7 @@ function planFrom(rows, hdr, map, fixed) {
     const key = [immId, norm(ref), norm(loc)].join('|');
     if (exist.has(key)) { errs.push(`Ligne ${line} : ${ref} (${nom}) existe déjà, ignorée.`); return; }
     exist.add(key);
-    newLots.push({ id: uid(), immeubleId: immId, ref, description: g(r, 'description'), proprietaireId: propId, locataire: loc, email: loc ? g(r, 'email_locataire') : '', entree: loc ? parseDate(g(r, 'entree')) : '', sortie: loc ? parseDate(g(r, 'sortie')) : '', adresse2: '', docsOff: [], docsPlus: [], createdAt: t });
+    newLots.push({ id: uid(), eauCharges: !!loc && /^(oui|o|yes|y|1|x|vrai|true)$/i.test(String(g(r, 'eau_charges')).trim()), immeubleId: immId, ref, description: g(r, 'description'), proprietaireId: propId, locataire: loc, email: loc ? g(r, 'email_locataire') : '', entree: loc ? parseDate(g(r, 'entree')) : '', sortie: loc ? parseDate(g(r, 'sortie')) : '', adresse2: '', docsOff: [], docsPlus: [], createdAt: t });
   });
   return { newImm, newProp, newLots, errs, updProp };
 }
@@ -1203,7 +1208,7 @@ const FORMS = {
     const imm = S.imm.get(fd.get('imm')), checked = fd.getAll('don');
     const docsOff = imm ? immDocs(imm).map(t => t.k).filter(k => !checked.includes(k)) : [];
     const docsPlus = String(fd.get('dplus') || '').split('\n').map(x => x.trim()).filter(Boolean);
-    saveColl('baux', S.baux, { ...old, id, immeubleId: fd.get('imm'), ref: fd.get('ref').trim(), description: fd.get('description').trim(), proprietaireId: pid, locataire: loc, email: vacant ? '' : fd.get('email').trim(), entree, sortie, adresse2: vacant ? '' : fd.get('adresse2').trim(), docsOff, docsPlus, createdAt: old.createdAt || TODAY() });
+    saveColl('baux', S.baux, { ...old, eauCharges: fd.get('eauc') === '1', id, immeubleId: fd.get('imm'), ref: fd.get('ref').trim(), description: fd.get('description').trim(), proprietaireId: pid, locataire: loc, email: vacant ? '' : fd.get('email').trim(), entree, sortie, adresse2: vacant ? '' : fd.get('adresse2').trim(), docsOff, docsPlus, createdAt: old.createdAt || TODAY() });
     closeModal(); toast(old.ref ? 'Lot modifié.' : vacant ? 'Lot vacant ajouté.' : 'Lot ajouté.');
     if (form.dataset.flow) flowAfterLot(fd.get('imm'), pid);
   },
@@ -1213,7 +1218,7 @@ const FORMS = {
     if (b.entree && sortie < b.entree) return formErr(form, 'La date de sortie est avant l\'entrée de l\'ancien locataire.');
     if (fd.get('locataire').trim() && entree < sortie) return formErr(form, 'Le nouveau locataire entre avant la sortie de l\'ancien.');
     saveColl('baux', S.baux, { ...b, sortie, adresse2: fd.get('adresse2').trim() });
-    saveColl('baux', S.baux, { id: uid(), immeubleId: b.immeubleId, ref: b.ref, description: b.description || '', proprietaireId: b.proprietaireId || '', locataire: fd.get('locataire').trim(), email: fd.get('email').trim(), entree: fd.get('locataire').trim() ? entree : '', sortie: '', adresse2: '', docsOff: b.docsOff || [], docsPlus: b.docsPlus || [], createdAt: TODAY() });
+    saveColl('baux', S.baux, { id: uid(), eauCharges: !!b.eauCharges, immeubleId: b.immeubleId, ref: b.ref, description: b.description || '', proprietaireId: b.proprietaireId || '', locataire: fd.get('locataire').trim(), email: fd.get('email').trim(), entree: fd.get('locataire').trim() ? entree : '', sortie: '', adresse2: '', docsOff: b.docsOff || [], docsPlus: b.docsPlus || [], createdAt: TODAY() });
     closeModal(); toast('Changement de locataire enregistré.');
   },
   prop(fd, form) {
@@ -1253,7 +1258,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 17;
+const APP_VERSION = 18;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
