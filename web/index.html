@@ -613,12 +613,14 @@ function vParams() {
 
 
 /* ---------- fiche locataire / historiques ---------- */
+const sameLot = b => [...S.baux.values()].filter(x => x.immeubleId === b.immeubleId && String(x.ref) === String(b.ref));
 function lotRecs(lotId) {
+  const ids = new Set(sameLot(S.baux.get(lotId) || { id: lotId }).map(x => x.id)); ids.add(lotId);
   const m = new Map();
-  for (const r of S.dos.values()) if (r.lotId === lotId) m.set(r.id, r);
+  for (const r of S.dos.values()) if (ids.has(r.lotId)) m.set(r.id, r);
   const out = [];
   for (const r of m.values()) out.push({ key: r.id, fin: r.fin, debut: r.debut, rec: r });
-  for (const v of views()) if (v.lot.id === lotId && !m.has(v.key)) out.push({ key: v.key, fin: v.fin, debut: v.debut, rec: null, v });
+  for (const v of views()) if (ids.has(v.lot.id) && !m.has(v.key)) out.push({ key: v.key, fin: v.fin, debut: v.debut, rec: null, v });
   return out.sort((a, b) => b.fin.localeCompare(a.fin));
 }
 function relHist(lotIds) {
@@ -631,12 +633,12 @@ const docList = docs => (docs || []).map(d => `<div class="doc">${dot(d)}<div><s
 function openFiche(lotId) {
   const b = S.baux.get(lotId); if (!b) return;
   const imm = S.imm.get(b.immeubleId) || {}, p = S.prop.get(b.proprietaireId);
-  const R = lotRecs(lotId), H = relHist(new Set([lotId]));
+  const R = lotRecs(lotId), H = relHist(new Set(sameLot(b).map(x => x.id)));
   openModal(`<div class="who"><span class="av" style="width:52px;height:52px;font-size:18px">${esc(initials(b.locataire || b.ref))}</span><div><h2 id="dlg-t" style="font-size:22px">${b.locataire ? esc(b.locataire) : 'Lot vacant'}</h2><p class="mut sm">${esc(b.ref)}${b.description ? ' · ' + esc(b.description) : ''} — ${esc(imm.nom || '')}${imm.adresse ? ', ' + esc(imm.adresse) : ''}</p></div></div>
   <p class="sm">Bailleur : <b>${esc(p ? p.nom : 'non renseigné')}</b>${p && p.email ? ' · ' + esc(p.email) : ''}${p && p.tel ? ' · ' + esc(p.tel) : ''}${imm.syndic ? ' · Syndic : ' + esc(imm.syndic) : ''}${b.entree ? `<br>Entré le ${fr(b.entree)}` : ''}${b.sortie ? ` · sorti le ${fr(b.sortie)}` : ''}${b.adresse2 ? `<br>Nouvelle adresse : ${esc(b.adresse2)}` : ''}</p>
-  <section><h3>Régularisations et documents</h3>${R.length ? R.map(x => { const rg = x.rec && x.rec.regularise, docs = rg && rg.docs ? rg.docs : (x.rec ? x.rec.docs : x.v.docs); const open = viewByKey(x.key);
-    return `<details class="card" style="padding:10px 14px;margin:6px 0"${rg ? '' : ' open'}><summary style="cursor:pointer"><b>Exercice du ${fr(x.debut)} au ${fr(x.fin)}</b> ${rg ? pill('Régularisé le ' + fr(rg.date), 'ok') : pill('En cours', 'wa')}</summary><div style="margin-top:8px">${docList(docs) || '<p class="mut sm">Aucun document.</p>'}${rg ? `<p class="xs mut">Archivé dans la fiche le ${fr(rg.at ? rg.at.slice(0, 10) : rg.date)}${rg.proprietaire ? ' · bailleur : ' + esc(rg.proprietaire.nom) : ''}</p>` : ''}${open ? `<div class="acts"><button class="btn sm" data-act="dossier" data-k="${esc(x.key)}">Ouvrir le dossier</button></div>` : ''}</div></details>`; }).join('') : '<p class="mut sm">Aucun exercice suivi pour ce lot.</p>'}</section>
-  <section><h3>Historique des demandes au propriétaire</h3>${relRows(H, false)}</section>
+  <section><h3>Régularisations et documents du lot (tous locataires)</h3>${R.length ? R.map(x => { const rg = x.rec && x.rec.regularise, docs = rg && rg.docs ? rg.docs : (x.rec ? x.rec.docs : x.v.docs); const open = viewByKey(x.key);
+    return `<details class="card" style="padding:10px 14px;margin:6px 0"${rg ? '' : ' open'}><summary style="cursor:pointer"><b>Exercice du ${fr(x.debut)} au ${fr(x.fin)}</b> <span class="sm">· ${esc((rg && rg.locataire) || (S.baux.get(x.rec ? x.rec.lotId : x.v.lot.id) || {}).locataire || 'Vacant')}</span> ${rg ? pill('Régularisé le ' + fr(rg.date), 'ok') : pill('En cours', 'wa')}</summary><div style="margin-top:8px">${docList(docs) || '<p class="mut sm">Aucun document.</p>'}${rg ? `<p class="xs mut">Archivé dans la fiche le ${fr(rg.at ? rg.at.slice(0, 10) : rg.date)}${rg.proprietaire ? ' · bailleur : ' + esc(rg.proprietaire.nom) : ''}</p>` : ''}${open ? `<div class="acts"><button class="btn sm" data-act="dossier" data-k="${esc(x.key)}">Ouvrir le dossier</button></div>` : ''}</div></details>`; }).join('') : '<p class="mut sm">Aucun exercice suivi pour ce lot.</p>'}</section>
+  <section><h3>Historique des demandes au propriétaire</h3>${relRows(H, true)}</section>
   <div class="acts" style="justify-content:flex-end">${S.dl ? `<button class="btn" data-act="fiche-csv" data-id="${esc(lotId)}">Exporter la fiche (CSV)</button>` : ''}<button class="btn ghost" data-act="close">Fermer</button></div>`, 'fiche', true);
 }
 function openHistScope(kind, id) {
@@ -1030,7 +1032,7 @@ const ACT = {
   'go-urg': () => { S.f.st = 'actifs'; },
   dossier: el => openDossier(el.dataset.k),
   fiche: el => openFiche(el.dataset.id), 'hist-prop': el => openHistScope('prop', el.dataset.id), 'hist-imm': el => openHistScope('imm', el.dataset.id),
-  'fiche-csv': el => { const b = S.baux.get(el.dataset.id); if (!b) return; const rows = [['Exercice début', 'Exercice fin', 'Statut', 'Régularisé le', 'Document', 'État', 'Reçu le', 'Fichier']]; for (const x of lotRecs(b.id)) { const rg = x.rec && x.rec.regularise, docs = rg && rg.docs ? rg.docs : (x.rec ? x.rec.docs : x.v.docs); for (const d of docs) rows.push([fr(x.debut), fr(x.fin), rg ? 'Régularisé' : 'En cours', rg ? fr(rg.date) : '', d.label, d.statut === 'recu' ? 'Reçu' : d.interne ? 'À importer (interne)' : 'À demander', d.date ? fr(d.date) : '', d.fileName || '']); } rows.push([]); rows.push(['Date', 'Type', 'Exercice', 'Destinataire', 'Note']); for (const r of relHist(new Set([b.id]))) rows.push([fr(r.date), relLabel(r), fr(r.fin), r.to || '', r.note || '']); save(`fiche-${String(b.locataire || b.ref).replace(/[^\w-]+/g, '_')}-${TODAY()}.csv`, '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\n')); },
+  'fiche-csv': el => { const b = S.baux.get(el.dataset.id); if (!b) return; const rows = [['Exercice début', 'Exercice fin', 'Statut', 'Régularisé le', 'Document', 'État', 'Reçu le', 'Fichier']]; for (const x of lotRecs(b.id)) { const rg = x.rec && x.rec.regularise, docs = rg && rg.docs ? rg.docs : (x.rec ? x.rec.docs : x.v.docs); for (const d of docs) rows.push([fr(x.debut), fr(x.fin), rg ? 'Régularisé' : 'En cours', rg ? fr(rg.date) : '', d.label, d.statut === 'recu' ? 'Reçu' : d.interne ? 'À importer (interne)' : 'À demander', d.date ? fr(d.date) : '', d.fileName || '']); } rows.push([]); rows.push(['Date', 'Type', 'Exercice', 'Destinataire', 'Note']); for (const r of relHist(new Set(sameLot(b).map(x => x.id)))) rows.push([fr(r.date), relLabel(r), fr(r.fin), r.to || '', r.note || '']); save(`fiche-${String(b.locataire || b.ref).replace(/[^\w-]+/g, '_')}-${TODAY()}.csv`, '\uFEFF' + rows.map(r => r.map(csvCell).join(';')).join('\n')); },
   relancer: el => { const v = viewByKey(el.dataset.k); if (v) openSend([v], v.prop, true, S.modal === 'dossier' ? v.key : null); },
   regul: el => { const v = viewByKey(el.dataset.k); if (!v) return; const ret = S.modal === 'dossier' ? v.key : null; S.ret = null; openModal(`<h2 id="dlg-t">Marquer comme régularisé</h2><p class="sm">${esc(v.lot.locataire)} — ${esc(v.lot.ref)}, ${esc(v.imm.nom)}, exercice clos le ${fr(v.fin)}.${v.missing.length ? ` <b class="kotxt">Attention : ${v.missing.length} document(s) encore à demander.</b>` : ''}</p><form data-form="regul" data-k="${esc(v.key)}" class="imm"><label class="f">Date de la régularisation<input type="date" name="date" value="${TODAY()}" required></label><div class="acts"><button class="btn pri">Confirmer</button><button type="button" class="btn ghost" data-act="close">Annuler</button></div></form>`, 'regul'); S.ret = ret; },
   unregul: () => { const v = curDos(); if (v) saveDos(v, { regularise: null }).then(() => drawDossier()); },
@@ -1140,7 +1142,7 @@ const FORMS = {
     closeModal(); toast(old.nom ? 'Propriétaire modifié.' : 'Propriétaire ajouté.');
     if (form.dataset.flow) lotForm(null, form.dataset.imm, id, true);
   },
-  regul(fd, form) { const v = viewByKey(form.dataset.k); if (!v) return closeModal(); saveDos(v, { regularise: { date: fd.get('date'), at: new Date().toISOString(), debut: v.debut, fin: v.fin, docs: clone(v.docs), relances: clone(v.relances), proprietaire: v.prop ? { nom: v.prop.nom, email: v.prop.email || '' } : null, syndic: v.imm.syndic || '' } }); closeModal(); toast('Régularisation enregistrée dans la fiche du locataire.'); },
+  regul(fd, form) { const v = viewByKey(form.dataset.k); if (!v) return closeModal(); saveDos(v, { regularise: { date: fd.get('date'), locataire: v.lot.locataire, at: new Date().toISOString(), debut: v.debut, fin: v.fin, docs: clone(v.docs), relances: clone(v.relances), proprietaire: v.prop ? { nom: v.prop.nom, email: v.prop.email || '' } : null, syndic: v.imm.syndic || '' } }); closeModal(); toast('Régularisation enregistrée dans la fiche du locataire.'); },
   'doc-add'(fd, form) { const v = curDos(); const l = fd.get('label').trim(); if (!v || !l) return; const docs = clone(v.docs); docs.push({ id: hash(l + Date.now()), label: l, statut: 'manquant' }); saveDos(v, { docs }).then(() => drawDossier()); },
   appel(fd, form) { const v = curDos(); if (!v) return; const rel = clone(v.relances); rel.push({ date: TODAY(), at: new Date().toISOString(), type: 'appel', note: fd.get('note').trim() }); saveDos(v, { relances: rel }).then(() => drawDossier()); },
   scenario(fd, form) {
@@ -1173,7 +1175,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 11;
+const APP_VERSION = 12;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
