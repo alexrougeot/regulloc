@@ -549,19 +549,26 @@ function vDemandes() {
 }
 async function demPreview() {
   const L = demSelected(); if (!L.length) return;
-  const em = buildEmail(L[0].items, L[0].g.prop);
-  S.demList = L;
-  openModal(`<h2 id="dlg-t">Envoyer ${L.length} email${L.length > 1 ? 's' : ''}</h2><p class="sm">Chaque propriétaire coché reçoit un email personnalisé. Exemple pour <b>${esc(L[0].g.prop.nom)}</b> :</p>
-  <dl class="mh"><dt>À</dt><dd>${esc(em.to)}</dd><dt>Objet</dt><dd>${esc(em.subject)}</dd></dl><pre class="mail">${esc(em.body)}</pre>${em.sig ? '<img src="signature.jpg" alt="Signature" style="max-width:100%;border:1px solid var(--line);border-radius:6px">' : ''}
-  <p class="xs mut">Le texte se modifie dans Relances › Scénario et modèle d'email. Cet envoi compte comme la demande initiale : les relances suivront ensuite.</p>
+  S.demList = L; S.demEd = {}; S.demCur = 0;
+  openModal(`<h2 id="dlg-t">Envoyer ${L.length} email${L.length > 1 ? 's' : ''}</h2><p class="sm">Chaque propriétaire coché reçoit son email personnalisé. Vérifiez et modifiez le texte de chacun avant l'envoi :</p>
+  <label class="f">Propriétaire<select id="dem-who" data-demwho="1">${L.map((x, i) => `<option value="${i}">${esc(x.g.prop.nom)} — ${esc(x.g.prop.email)}</option>`).join('')}</select></label>
+  <div id="dem-ed"></div>
+  <p class="xs mut">Vos modifications ne concernent que ce propriétaire. Le modèle général se change dans Relances › Scénario et modèle d'email.</p>
   <div class="prog" aria-hidden="true"><i id="pg"></i></div><p id="send-msg" class="sm" role="status"></p>
   <div class="acts"><button class="btn pri" data-act="dem-go" ${S.mcp ? '' : 'disabled'}>Envoyer les ${L.length} emails</button><button class="btn ghost" data-act="close">Annuler</button></div>`, 'dem', true);
+  demShow(0);
 }
+function demShow(i) {
+  const x = S.demList[i], em = applyEdit(buildEmail(x.items, x.g.prop), S.demEd[i]); S.demCur = i;
+  $('#dem-ed').innerHTML = `<label class="f">Objet<input id="ed-subject" value="${esc(em.subject)}"></label><label class="f">Message<textarea id="ed-body" rows="13" style="font-family:inherit;line-height:1.5">${esc(em.main)}</textarea></label>${em.sig ? SIGIMG : ''}`;
+}
+function demKeep() { const v = edVal(); if (v && S.demList) S.demEd[S.demCur] = v; }
 async function demGo(btn) {
+  demKeep();
   const L = S.demList || []; btn.disabled = true; const msg = $('#send-msg'), pg = $('#pg'); let ok = 0; const errs = [];
   for (let i = 0; i < L.length; i++) {
     const { g, items } = L[i]; msg.textContent = `Envoi ${i + 1} sur ${L.length} : ${g.prop.nom}…`;
-    try { await sendItems(items, g.prop, true); ok++; S.dem.sel.delete(g.id); } catch (e) { errs.push(`${g.prop.nom} : ${mcpMsg(e)}`); if (STOP.includes(e && e.code)) break; }
+    try { await sendItems(items, g.prop, true, S.demEd[i]); ok++; S.dem.sel.delete(g.id); } catch (e) { errs.push(`${g.prop.nom} : ${mcpMsg(e)}`); if (STOP.includes(e && e.code)) break; }
     pg.style.width = ((i + 1) / L.length * 100) + '%'; await new Promise(r => setTimeout(r, 400));
   }
   msg.innerHTML = `<b>${ok} email${ok > 1 ? 's' : ''} envoyé${ok > 1 ? 's' : ''}.</b>${errs.length ? '<br>' + errs.map(esc).join('<br>') : ''}`; btn.textContent = 'Terminé'; refresh();
@@ -817,6 +824,10 @@ function civOf(p) {
 }
 const salut = p => ({ M: 'Bonjour Monsieur,', F: 'Bonjour Madame,', N: 'Bonjour,' }[civOf(p)]);
 const fill = (t, o) => Object.entries(o).reduce((a, [k, val]) => a.split(`[${k}]`).join(val), String(t));
+const mkHtml = (main, sig) => '<div style="font-family:Calibri,Arial,sans-serif;font-size:14px;color:#1b1b1b;line-height:1.5">' + esc(main).replace(/\n/g, '<br>') + (sig ? '<br><br><img src="cid:signature" alt="Gestimmloc" width="420" style="width:420px;max-width:100%;height:auto;border:0;display:block">' : '') + '</div>';
+const SIGIMG = '<img src="signature.jpg" alt="Signature" style="width:420px;max-width:100%;border:1px solid var(--line);border-radius:6px;margin-top:6px">';
+function applyEdit(em, ov) { if (!ov) return em; const main = String(ov.main).replace(/\s+$/, ''); return { ...em, subject: ov.subject || em.subject, main, body: em.sig ? main + '\n\n' + (S.settings.signature || S.settings.agence) : main, html: mkHtml(main, em.sig) }; }
+const edVal = () => { const b = $('#ed-body'); return b ? { subject: ($('#ed-subject') || {}).value || '', main: b.value } : null; };
 function buildEmail(items, prop) {
   const s = S.settings;
   const byLot = new Map(); for (const v of items) { if (!byLot.has(v.lot.id)) byLot.set(v.lot.id, { v, docs: [] }); const g = byLot.get(v.lot.id); for (const d of v.missing) if (!g.docs.some(x => x.label === d.label)) g.docs.push(d); }
@@ -835,10 +846,9 @@ function buildEmail(items, prop) {
   const tidy = t => t.replace(/\n{3,}/g, '\n\n').trim();
   const vars = { SALUTATION: salut(prop), PROPRIETAIRE: prop && prop.nom || '', INTRO: intro, ADRESSE: adr, ECHEANCE: fr((ech[0] || items[0]).deadline), LISTE: liste, ETAPE: kind === 'init' ? etape : '', LOTS: lotsTxt };
   const body = tidy(fill(tpl, { ...vars, SIGNATURE: s.signature || s.agence }));
-  const mark = '\u0001SIG\u0001', hb = tidy(fill(tpl, { ...vars, SIGNATURE: mark }));
   const hasSig = tpl.includes('[SIGNATURE]');
-  const html = '<div style="font-family:Calibri,Arial,sans-serif;font-size:14px;color:#1b1b1b;line-height:1.5">' + esc(hb).replace(/\n/g, '<br>').replace(esc(mark), hasSig ? '<img src="cid:signature" alt="Gestimmloc" width="700" style="max-width:100%;height:auto;border:0;display:block;margin-top:6px">' : '') + '</div>';
-  return { to: prop && prop.email || '', subject, body, html, sig: hasSig };
+  const main = tidy(fill(tpl, { ...vars, SIGNATURE: '' }));
+  return { to: prop && prop.email || '', subject, body, main, html: mkHtml(main, hasSig), sig: hasSig };
 }
 async function recordSent(items, manual, to) {
   const t = TODAY(), at = new Date().toISOString();
@@ -860,8 +870,8 @@ function mcpMsg(e) {
   return "Gmail n'a pas répondu à temps : l'email est peut-être parti. Regardez vos messages envoyés avant de renvoyer ; s'il est parti, cliquez sur « Marquer comme envoyé ».";
 }
 const STOP = ['needs_reauth', 'server_not_connected', 'server_not_found', 'not_in_manifest', 'approval_required', 'blocked_by_policy', 'no_mcp', 'consent_required', 'selection_required'];
-async function sendItems(items, prop, manual) {
-  const em = buildEmail(items, prop);
+async function sendItems(items, prop, manual, ov) {
+  const em = applyEdit(buildEmail(items, prop), ov);
   if (!em.to) throw { code: 'no_email' };
   if (!S.mcp) throw { code: 'no_mcp' };
   await S.mcp.callTool('Gmail', 'send_message', { to: [em.to], subject: em.subject, body: em.body, html: em.html, signature: em.sig });
@@ -874,8 +884,9 @@ function openSend(items, prop, manual, ret) {
   S.pend = { keys: items.map(v => v.key), propId: prop ? prop.id : null, manual };
   S.ret = ret || null;
   openModal(`<h2 id="dlg-t">${manual ? 'Relancer le propriétaire' : 'Envoyer la relance'}</h2>
-  <dl class="mh"><dt>À</dt><dd>${esc(em.to || 'aucun email')}</dd><dt>Objet</dt><dd>${esc(em.subject)}</dd></dl>
-  <pre class="mail">${esc(em.body)}</pre>${em.sig ? '<img src="signature.jpg" alt="Signature" style="max-width:100%;border:1px solid var(--line);border-radius:6px">' : ''}
+  <dl class="mh"><dt>À</dt><dd>${esc(em.to || 'aucun email')}</dd></dl>
+  <label class="f">Objet<input id="ed-subject" value="${esc(em.subject)}"></label>
+  <label class="f">Message (modifiable avant l'envoi)<textarea id="ed-body" rows="14" style="font-family:inherit;line-height:1.5">${esc(em.main)}</textarea></label>${em.sig ? SIGIMG : ''}
   <p id="send-msg" class="sm" role="status"></p>
   <div class="acts"><button class="btn pri" data-act="send-go" ${em.to && S.mcp ? '' : 'disabled'}>Envoyer</button><button class="btn" data-act="copy-mail">Copier le texte</button><button class="btn" data-act="mark-sent">Marquer comme envoyé</button><button class="btn ghost" data-act="close">Annuler</button></div>
   ${S.mcp ? '' : '<p class="xs mut">L\'envoi direct n\'est pas disponible ici : copiez le texte dans votre messagerie, puis cliquez sur « Marquer comme envoyé ».</p>'}`, 'send', true);
@@ -1100,8 +1111,8 @@ const ACT = {
   'send-all': () => sendAll(),
   'send-all-go': el => runAll(el),
   'send-go': async el => { const items = pendItems(); if (!items.length) return closeModal(); const prop = S.prop.get(S.pend.propId) || items[0].prop; const msg = $('#send-msg'); el.disabled = true; msg.textContent = 'Envoi en cours…';
-    try { const em = await sendItems(items, prop, S.pend.manual); toast(`Email envoyé à ${em.to}.`); closeModal(); refresh(); } catch (e) { msg.className = 'sm kotxt'; msg.textContent = e && e.code === 'no_email' ? 'Ce propriétaire n\'a pas d\'email.' : mcpMsg(e); el.disabled = false; } },
-  'copy-mail': () => { const items = pendItems(); if (!items.length) return; const em = buildEmail(items, S.prop.get(S.pend.propId) || items[0].prop); navigator.clipboard.writeText(`À : ${em.to}\nObjet : ${em.subject}\n\n${em.body}`).then(() => toast('Email copié.'), () => toast('Copie impossible : sélectionnez le texte à la main.', 'ko')); },
+    try { const em = await sendItems(items, prop, S.pend.manual, edVal()); toast(`Email envoyé à ${em.to}.`); closeModal(); refresh(); } catch (e) { msg.className = 'sm kotxt'; msg.textContent = e && e.code === 'no_email' ? 'Ce propriétaire n\'a pas d\'email.' : mcpMsg(e); el.disabled = false; } },
+  'copy-mail': () => { const items = pendItems(); if (!items.length) return; const em = applyEdit(buildEmail(items, S.prop.get(S.pend.propId) || items[0].prop), edVal()); navigator.clipboard.writeText(`À : ${em.to}\nObjet : ${em.subject}\n\n${em.body}`).then(() => toast('Email copié.'), () => toast('Copie impossible : sélectionnez le texte à la main.', 'ko')); },
   'mark-sent': async () => { const items = pendItems(); if (!items.length) return; const prop = S.prop.get(S.pend.propId) || items[0].prop; await recordSent(items, S.pend.manual, prop && prop.email || ''); toast('Relance notée comme envoyée.'); closeModal(); },
   'tpl-reset': () => confirmBox('Revenir au modèle d\'origine ?', 'L\'objet, le message et les deux phrases reprendront leur texte d\'origine.', 'Rétablir', () => saveSettings({ sujet: DEF.sujet, corps: DEF.corps, sujetRelance: DEF.sujetRelance, corpsRelance: DEF.corpsRelance, sujetSevere: DEF.sujetSevere, corpsSevere: DEF.corpsSevere })),
   'smtp-test': async () => { const m = window.__smtp || {}; if (!m.configured) { toast("Enregistrez d'abord la messagerie.", 'ko'); return; } toast('Envoi du test…'); const r = await window.regulocNative.send({ to: m.from || m.user, subject: "Test Régul'Loc", body: "Si vous lisez ce message, Régul'Loc peut envoyer les relances." }); toast(r.ok ? `Email de test envoyé à ${m.from || m.user}.` : 'Échec : ' + (r.message || 'envoi impossible'), r.ok ? '' : 'ko'); },
@@ -1138,6 +1149,7 @@ document.addEventListener('input', e => {
 document.addEventListener('change', async e => {
   const el = e.target;
   if (el.dataset.filter && el.tagName === 'SELECT') { S.f[el.dataset.filter] = el.value; refresh(); return; }
+  if (el.dataset.demwho) { demKeep(); demShow(+el.value); return; }
   if (el.dataset.demsel) { el.checked ? S.dem.sel.add(el.dataset.demsel) : S.dem.sel.delete(el.dataset.demsel); demUpd(); return; }
   if (el.dataset.demdoc) { el.checked ? S.dem.off.delete(el.dataset.demdoc) : S.dem.off.add(el.dataset.demdoc); demUpd(); return; }
   if (el.dataset.ag) { const i = S.imm.get(el.dataset.ag); if (!i) return; const ag = { ...(i.ag || {}) }; if (el.value) ag[el.dataset.fin] = el.value; else delete ag[el.dataset.fin]; saveColl('immeubles', S.imm, { ...i, ag }).then(ok => ok && toast('Date d\'AG enregistrée.')); return; }
@@ -1228,7 +1240,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 15;
+const APP_VERSION = 16;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
