@@ -59,11 +59,16 @@ async function checkUpdate(force) {
   } catch (e) { }
 }
 ipcMain.handle('update:now', async () => { await Promise.race([checkUpdate(true), new Promise(r => setTimeout(r, 15000))]); if (win) win.webContents.reloadIgnoringCache(); return Math.max(webVersion(U('web')), webVersion(path.join(__dirname, 'web'))); });
-function showWin() { if (!win) return createWin(); win.show(); win.focus(); }
+let reloadedOnce = false;
+function showWin() { if (!win) return createWin(); const wasHidden = !win.isVisible(); win.show(); win.focus(); if (wasHidden && !reloadedOnce) { reloadedOnce = true; win.webContents.reloadIgnoringCache(); } else win.webContents.invalidate(); }
 function createWin() {
   win = new BrowserWindow({ width: 1440, height: 920, minWidth: 900, minHeight: 600, show: !hidden, autoHideMenuBar: true, icon: path.join(__dirname, 'icon.png'), title: "Régul'Loc", backgroundColor: '#F3F5F6',
     webPreferences: { preload: path.join(__dirname, 'preload.js'), contextIsolation: true, nodeIntegration: false, backgroundThrottling: false } });
   win.setMenuBarVisibility(false);
+  const log = t => { try { fs.appendFileSync(U('log.txt'), new Date().toISOString() + ' ' + t + '\n'); } catch (e) { } };
+  win.webContents.on('console-message', (e, lv, msg, ln, src) => { if (lv >= 2) log('console ' + msg + ' @' + src + ':' + ln); });
+  win.webContents.on('did-fail-load', (e, c, d) => log('did-fail-load ' + c + ' ' + d));
+  win.webContents.on('render-process-gone', (e, d) => log('render-process-gone ' + d.reason));
   win.loadURL('app://regulloc/index.html');
   win.webContents.setWindowOpenHandler(({ url }) => { openLink(url); return { action: 'deny' }; });
   win.webContents.on('will-navigate', (e, url) => { if (!url.startsWith('app://regulloc/index.html')) { e.preventDefault(); openLink(url); } });

@@ -210,6 +210,11 @@ const DEF = {
   agence: 'Gestimmloc', signature: "Alex ROUGEOT\nResponsable du service Gestion\n+33 (0)6 36 11 56 63\ngestion@gestimmloc.fr", mode: 'auto', delai: 10, offsets: [0, 10, 20, 30], echeanceJours: 31, pauseAppel: 7,
   sujet: 'Documents pour la régularisation des charges — [LOTS]',
   corps: "[SALUTATION]\n\n[INTRO]\n\n[LISTE]\n\n[ETAPE]\n\nDans l'attente de votre retour,\n\n[SIGNATURE]",
+  sujetRelance: 'Relance : documents pour la régularisation des charges — [LOTS]',
+  corpsRelance: "[SALUTATION]\n\nSauf erreur de notre part, nous n'avons toujours pas reçu les documents que nous vous avons demandés pour la régularisation des charges locatives de votre locataire, pour [ADRESSE].\n\nSans ces documents, nous ne sommes pas en mesure de réaliser la régularisation de charges prévue par le bail.\n\nPour rappel, nous avons besoin des éléments suivants :\n\n[LISTE]\n\nDans l'attente de votre retour,\n\n[SIGNATURE]",
+  sujetSevere: 'Dernier rappel avant l\'échéance : régularisation des charges — [LOTS]',
+  corpsSevere: "[SALUTATION]\n\nMalgré nos précédentes demandes, nous n'avons toujours pas reçu les documents nécessaires à la régularisation des charges locatives de votre locataire, pour [ADRESSE]. Nous vous demandons de nous les transmettre sans délai :\n\n[LISTE]\n\nNous attirons votre attention sur les points suivants :\n\n• La loi du 6 juillet 1989 (article 23) impose une régularisation annuelle des charges locatives versées par provisions, sur la base des justificatifs.\n• Si cette régularisation n'est pas faite avant le 31 décembre de l'année suivant l'exercice concerné, soit avant le [ECHEANCE], le locataire peut demander à payer le solde éventuel par douzièmes, ce qui retarde d'autant votre encaissement. Il peut aussi contester ses provisions faute de justificatifs.\n• Les charges non réclamées dans un délai de trois ans sont prescrites (article 7-1 de la même loi) : passé ce délai, il n'est plus possible d'en demander le paiement.\n\nSans ces documents, l'agence est dans l'impossibilité de procéder à la régularisation. Tout retard, toute perte de recouvrement ou tout préjudice qui en résulterait serait la conséquence de ce défaut de transmission : la responsabilité de l'agence Gestimmloc ne pourra en aucun cas être engagée.\n\nNous vous remercions de nous répondre dans les plus brefs délais.\n\nDans l'attente de votre retour,\n\n[SIGNATURE]",
+  relanceJours: 30, severeMois: 2,
   phraseRelance: 'Sans ces documents, nous ne pouvons pas régulariser les charges de votre locataire.',
   phraseEcheance: 'Important : la régularisation doit être faite avant le [ECHEANCE]. Au-delà, le locataire pourra demander à payer le rappel de charges en 12 mensualités.'
 };
@@ -237,20 +242,23 @@ const KEYS = ['settings', 'immeubles', 'proprietaires', 'baux', 'dossiers'];
 /* ---------- calculs ---------- */
 const seqOf = rel => rel.filter(r => r.type === 'seq');
 const lastSendOf = rel => rel.filter(r => r.type !== 'appel').map(r => r.date).sort().pop() || '';
+const subMonths = (str, n) => { let [y, m, d] = str.split('-').map(Number); m -= n; while (m < 1) { m += 12; y--; } const last = new Date(y, m, 0).getDate(); return iso(new Date(y, m - 1, Math.min(d, last))); };
+const severeDate = v => subMonths(v.deadline, S.settings.severeMois ?? 2);
 function nextRelance(v, t) {
-  const s = S.settings, offs = s.offsets, rel = v.relances, seq = seqOf(rel), n = seq.length;
+  const s = S.settings, rel = v.relances, seq = seqOf(rel), n = seq.length;
   const lastSend = lastSendOf(rel), appel = rel.filter(r => r.type === 'appel').map(r => r.date).sort().pop();
   const fix = d => { if (lastSend && d <= lastSend) d = addDays(lastSend, 1); if (appel) { const p = addDays(appel, s.pauseAppel); if (d < p) d = p; } return workday(d); };
   let cs = null, ce = null;
-  if (n < offs.length) { let d = addDays(v.j0, offs[n]); if (n > 0) { const d2 = addDays(seq[n - 1].date, offs[n] - offs[n - 1]); if (d2 > d) d = d2; } cs = { date: fix(d), type: 'seq', step: n }; }
-  if (n > 0 && s.echeanceJours > 0 && !rel.some(r => r.type === 'echeance')) ce = { date: fix(addDays(v.deadline, -s.echeanceJours)), type: 'echeance' };
+  const sevSent = rel.some(r => r.type === 'echeance');
+  if (n === 0) cs = { date: fix(v.j0), type: 'seq', step: 0, auto: true };
+  else if (!sevSent) cs = { date: fix(addDays(seq[n - 1].date, s.relanceJours || 30)), type: 'seq', step: n, auto: false };
+  if (n > 0 && (s.severeMois ?? 2) > 0 && !sevSent) ce = { date: fix(severeDate(v)), type: 'echeance', auto: false };
+  if (cs && ce && cs.date > ce.date) cs = null;
   v.dueSeq = !!(cs && cs.date <= t); v.dueEch = !!(ce && ce.date <= t);
-  if (!cs && !ce) return null;
-  if (cs && ce) return ce.date < cs.date ? ce : cs;
   return cs || ce;
 }
-const stepLabel = nx => !nx ? '' : nx.type === 'echeance' ? 'Relance échéance' : nx.step === 0 ? 'Demande initiale' : `Relance ${nx.step}` + (nx.step === S.settings.offsets.length - 1 ? ' + appel conseillé' : '');
-const relLabel = r => r.type === 'appel' ? 'Appel noté' : r.type === 'echeance' ? 'Relance échéance' : r.type === 'manuel' ? 'Relance manuelle' : r.step === 0 ? 'Demande initiale' : `Relance ${r.step}`;
+const stepLabel = nx => !nx ? '' : nx.type === 'echeance' ? 'Mail de mise en garde · à envoyer par vous' : nx.step === 0 ? 'Demande initiale' : `Relance mensuelle n°${nx.step} · à envoyer par vous`;
+const relLabel = r => r.type === 'appel' ? 'Appel noté' : r.type === 'echeance' ? 'Mail de mise en garde' : r.type === 'manuel' ? 'Relance manuelle' : r.step === 0 ? 'Demande initiale' : `Relance mensuelle n°${r.step}`;
 
 function makeView(imm, lot, fin, debut, t) {
   const key = `${lot.id}__${fin}`, rec = S.dos.get(key), prop = S.prop.get(lot.proprietaireId) || null;
@@ -268,7 +276,7 @@ function makeView(imm, lot, fin, debut, t) {
   if (lot.entree && lot.entree > debut) f.push([`Entré le ${fr(lot.entree)} · prorata`, 'in']);
   if (lot.sortie && lot.sortie <= fin) f.push([`Sorti le ${fr(lot.sortie)}` + (lot.sortie < fin ? ' · prorata' : '') + (lot.adresse2 ? ' · nouvelle adresse connue' : ''), 'in']);
   if (v.status === 'manquant' && !(prop && prop.email)) f.push(['Email du propriétaire manquant', 'ko']);
-  if (v.status === 'manquant' && seqOf(v.relances).length >= S.settings.offsets.length) f.push(['Toutes les relances envoyées · appel conseillé', 'wa']);
+  if (v.status === 'manquant' && v.relances.some(r => r.type === 'echeance')) f.push(['Mise en garde envoyée · appel conseillé', 'wa']);
   if (v.suspendu && v.status === 'manquant') f.push(['Relances suspendues', 'ne']);
   if (v.intern.length && v.status !== 'regul') f.push(['Décompte syndic Gestimmloc à importer', 'in']);
   v.flags = f;
@@ -569,9 +577,10 @@ function vRelances() {
   const hist = []; for (const v of V) for (const r of v.relances) hist.push({ r, v });
   hist.sort((a, b) => (b.r.at || b.r.date).localeCompare(a.r.at || a.r.date));
   const auto = s.mode === 'auto';
-  return `<div class="head"><div><h1>Relances propriétaires</h1><p class="sub">Les propriétaires qui n'ont pas transmis leurs documents sont relancés selon votre scénario.</p></div>
+  return `<div class="head"><div><h1>Relances propriétaires</h1><p class="sub">La demande initiale part toute seule. Les relances mensuelles et le mail de mise en garde ne partent jamais seuls : l'app vous alerte, vous les envoyez en un clic.</p></div>
   <div class="seg" role="group" aria-label="Mode d'envoi"><button data-act="mode" data-v="validation" aria-pressed="${!auto}">Validation avant envoi</button><button data-act="mode" data-v="auto" aria-pressed="${auto}">Envoi automatique</button></div></div>
-  <p class="note">${auto ? "Mode automatique : Régul'Loc tourne en arrière-plan et envoie toute seule les relances du jour chaque matin en semaine, tant que l'ordinateur est allumé. Vous retrouvez tout l'historique ici." : "Mode validation : rien ne part sans vous. Chaque matin, les relances du jour vous attendent ici ; vous les envoyez en un clic."}</p>
+  ${(() => { const n = gT.map(g => g.items.filter(v => !v.next.auto).length).reduce((a, b) => a + b, 0); return n ? `<div class="note" style="border-left:4px solid #F2A65A"><b>${n} relance${n > 1 ? 's' : ''} à envoyer par vous aujourd'hui</b> (relances mensuelles ou mises en garde). Elles sont listées ci-dessous.</div>` : ''; })()}
+  <p class="note">${auto ? "Mode automatique : seules les demandes initiales partent toutes seules, chaque matin en semaine, tant que l'ordinateur est allumé. Les relances mensuelles et les mises en garde restent à envoyer par vous." : "Mode validation : rien ne part sans vous. Chaque matin, les envois du jour vous attendent ici ; vous les envoyez en un clic."}</p>
   <div class="row">${gmailLine()}</div>
   <section class="card"><div class="row" style="justify-content:space-between"><h2>À envoyer aujourd'hui (${gT.length})</h2>${gT.filter(g => g.prop && g.prop.email).length > 1 ? `<button class="btn pri" data-act="send-all">Tout envoyer (${gT.filter(g => g.prop && g.prop.email).length})</button>` : ''}</div>
   ${gT.length ? `<div class="lst">${gT.map((g, i) => `<div class="exo" style="justify-content:space-between"><div style="flex:1 1 320px"><b>${esc(g.prop ? g.prop.nom : 'Propriétaire non renseigné')}</b> <span class="mut sm">${esc(g.prop && g.prop.email || 'pas d\'email')}</span><br><span class="sm">${g.items.map(v => `${esc(v.lot.ref)}, ${esc(v.imm.nom)} — ${esc(v.missing.map(d => d.label).join(', '))}`).join('<br>')}</span><br><span class="xs mut">${[...new Set(g.items.map(v => stepLabel(v.next)))].join(' · ')}</span></div><div class="acts">${g.prop && g.prop.email ? `<button class="btn sm pri" data-act="send-grp" data-i="${i}">Voir et envoyer</button>` : `<button class="btn sm" data-act="prop-edit" data-id="${esc(g.prop ? g.prop.id : '')}" ${g.prop ? '' : 'disabled'}>Ajouter l'email</button>`}</div></div>`).join('')}</div>` : '<p class="mut sm">Aucune relance à envoyer aujourd\'hui.</p>'}</section>
@@ -583,16 +592,20 @@ function vRelances() {
   <form data-form="scenario" class="imm">
   <div class="fg">
   <label class="f">Départ (jours après l'AG ou la clôture)<input type="number" name="delai" min="0" max="120" value="${s.delai}" required></label>
-  <label class="f">Relance 1 (jours après la demande)<input type="number" name="o1" min="1" max="120" value="${s.offsets[1] ?? 10}" required></label>
-  <label class="f">Relance 2 (jours après la demande)<input type="number" name="o2" min="1" max="180" value="${s.offsets[2] ?? 20}" required></label>
-  <label class="f">Relance 3 + appel (jours après la demande)<input type="number" name="o3" min="1" max="240" value="${s.offsets[3] ?? 30}" required></label>
-  <label class="f">Relance « échéance » (jours avant le 31/12)<input type="number" name="ech" min="0" max="120" value="${s.echeanceJours}" required></label>
+  <label class="f">Relance mensuelle : tous les … jours (alerte, envoi par vous)<input type="number" name="rj" min="7" max="90" value="${s.relanceJours || 30}" required></label>
+  <label class="f">Mail de mise en garde : … mois avant le 31/12 (alerte)<input type="number" name="sm" min="1" max="6" value="${s.severeMois ?? 2}" required></label>
   <label class="f">Pause après un appel noté (jours)<input type="number" name="pause" min="0" max="60" value="${s.pauseAppel}" required></label>
   </div>
   <label class="f">Objet<input name="sujet" value="${esc(s.sujet)}" required></label>
   <label class="f">Message<textarea name="corps" rows="11" required>${esc(s.corps)}</textarea></label>
   <p class="xs mut">Repères remplacés automatiquement : [PROPRIETAIRE] nom du propriétaire · [SALUTATION] Bonjour Madame / Monsieur / Bonjour · [INTRO] phrase d'introduction avec l'adresse du lot · [LISTE] documents à fournir · [LOTS] lots concernés (objet) · [ETAPE] phrase selon l'étape · [SIGNATURE] votre signature (Paramètres).</p>
-  <div class="fg"><label class="f">Phrase ajoutée à partir de la relance 2<textarea name="pr" rows="3">${esc(s.phraseRelance)}</textarea></label><label class="f">Phrase de la relance « échéance » ([ECHEANCE] = date limite)<textarea name="pe" rows="3">${esc(s.phraseEcheance)}</textarea></label></div>
+  <h3 style="margin-top:14px">Relance mensuelle (alerte : vous l'envoyez vous-même)</h3>
+  <label class="f">Objet<input name="sujetR" value="${esc(s.sujetRelance)}" required></label>
+  <label class="f">Message<textarea name="corpsR" rows="9" required>${esc(s.corpsRelance)}</textarea></label>
+  <h3 style="margin-top:14px">Mail de mise en garde (alerte : vous l'envoyez vous-même)</h3>
+  <label class="f">Objet<input name="sujetS" value="${esc(s.sujetSevere)}" required></label>
+  <label class="f">Message<textarea name="corpsS" rows="14" required>${esc(s.corpsSevere)}</textarea></label>
+  <p class="xs mut">Dans ces modèles : [ADRESSE] le lot situé à… · [ECHEANCE] date limite de régularisation.</p>
   <div class="acts"><button class="btn pri">Enregistrer le scénario</button><button type="button" class="btn ghost" data-act="tpl-reset">Revenir au modèle d'origine</button></div>
   </form></section>`;
 }
@@ -815,21 +828,24 @@ function buildEmail(items, prop) {
   const ech = items.filter(v => v.dueEch), isRel = items.some(v => v.relances.some(r => r.type !== 'appel'));
   let etape = ''; if (ech.length) etape = fill(s.phraseEcheance, { ECHEANCE: fr(ech.map(v => v.deadline).sort()[0]) }); else if (items.some(v => seqOf(v.relances).length >= 2)) etape = s.phraseRelance;
   const lots = [...new Set(items.map(v => `${v.lot.ref}, ${v.imm.nom}`))]; const lotsTxt = lots.slice(0, 3).join(' ; ') + (lots.length > 3 ? ` (+${lots.length - 3})` : '');
-  const subject = (isRel ? 'Relance : ' : '') + fill(s.sujet, { LOTS: lotsTxt });
+  const kind = ech.length ? 'severe' : items.some(v => seqOf(v.relances).length > 0) ? 'relance' : 'init';
+  const subject = kind === 'severe' ? fill(s.sujetSevere, { LOTS: lotsTxt }) : kind === 'relance' ? fill(s.sujetRelance, { LOTS: lotsTxt }) : fill(s.sujet, { LOTS: lotsTxt });
+  const tpl = kind === 'severe' ? s.corpsSevere : kind === 'relance' ? s.corpsRelance : s.corps;
+  const adr = G.length === 1 ? `le lot situé ${addr(G[0].v)}` : 'les lots listés ci-dessous';
   const tidy = t => t.replace(/\n{3,}/g, '\n\n').trim();
-  const vars = { SALUTATION: salut(prop), PROPRIETAIRE: prop && prop.nom || '', INTRO: intro, LISTE: liste, ETAPE: etape, LOTS: lotsTxt };
-  const body = tidy(fill(s.corps, { ...vars, SIGNATURE: s.signature || s.agence }));
-  const mark = '\u0001SIG\u0001', hb = tidy(fill(s.corps, { ...vars, SIGNATURE: mark }));
-  const hasSig = s.corps.includes('[SIGNATURE]');
+  const vars = { SALUTATION: salut(prop), PROPRIETAIRE: prop && prop.nom || '', INTRO: intro, ADRESSE: adr, ECHEANCE: fr((ech[0] || items[0]).deadline), LISTE: liste, ETAPE: kind === 'init' ? etape : '', LOTS: lotsTxt };
+  const body = tidy(fill(tpl, { ...vars, SIGNATURE: s.signature || s.agence }));
+  const mark = '\u0001SIG\u0001', hb = tidy(fill(tpl, { ...vars, SIGNATURE: mark }));
+  const hasSig = tpl.includes('[SIGNATURE]');
   const html = '<div style="font-family:Calibri,Arial,sans-serif;font-size:14px;color:#1b1b1b;line-height:1.5">' + esc(hb).replace(/\n/g, '<br>').replace(esc(mark), hasSig ? '<img src="cid:signature" alt="Gestimmloc" width="700" style="max-width:100%;height:auto;border:0;display:block;margin-top:6px">' : '') + '</div>';
   return { to: prop && prop.email || '', subject, body, html, sig: hasSig };
 }
 async function recordSent(items, manual, to) {
-  const t = TODAY(), at = new Date().toISOString(), L = S.settings.offsets.length;
+  const t = TODAY(), at = new Date().toISOString();
   for (const v0 of items) {
     const v = viewByKey(v0.key) || v0, rel = clone(v.relances), n = seqOf(rel).length;
     if (v.dueEch) rel.push({ date: t, at, type: 'echeance', to });
-    if (v.dueSeq || !v.dueEch) rel.push(n < L ? { date: t, at, type: 'seq', step: n, to } : { date: t, at, type: 'manuel', to });
+    if (v.dueSeq || !v.dueEch) rel.push({ date: t, at, type: 'seq', step: n, to });
     await saveDos(v, { relances: rel });
   }
 }
@@ -882,7 +898,17 @@ async function runAll(btn) {
 }
 
 /* ---------- envoi automatique ---------- */
+function alertManual() {
+  try {
+    const t = TODAY(), d = new Date().getDay(); if (d === 0 || d === 6 || !S.db) return;
+    const n = groups(views(), 0).reduce((a, g) => a + g.items.filter(v => !v.next.auto).length, 0); if (!n) return;
+    if (localStorage.getItem('alertDay') === t) return; localStorage.setItem('alertDay', t);
+    const msg = `${n} relance${n > 1 ? 's' : ''} à envoyer aujourd'hui (relance mensuelle ou mise en garde).`;
+    toast(msg); if (window.Notification) { const x = new Notification("Régul'Loc", { body: msg }); x.onclick = () => { location.hash = 'relances'; window.focus(); }; }
+  } catch (e) { }
+}
 async function maybeAuto() {
+  alertManual();
   const s = S.settings, t = TODAY(), d = new Date().getDay();
   if (s.mode !== 'auto' || !S.mcp || !S.db || S.autoBusy || S.autoBlocked || d === 0 || d === 6) return;
   if (!KEYS.every(k => S.conf[k])) return;
@@ -892,7 +918,7 @@ async function maybeAuto() {
     if (!lease.acquired) return;
     const snap = await S.db.doc('meta/auto').get();
     if (snap.exists && snap.data().last === t) return;
-    const G = groups(views(), 0).filter(g => g.prop && g.prop.email); let ok = 0, err = '';
+    const G = groups(views(), 0).map(g => ({ ...g, items: g.items.filter(v => v.next && v.next.auto) })).filter(g => g.items.length && g.prop && g.prop.email); let ok = 0, err = '';
     let stop = false;
     for (const g of G) { try { await sendItems(g.items.map(v => viewByKey(v.key) || v), g.prop, false); ok++; } catch (e) { err = mcpMsg(e); if (STOP.includes(e && e.code)) { stop = true; break; } } }
     if (stop) S.autoBlocked = true; else await S.db.doc('meta/auto').set({ last: t, sent: ok, at: new Date().toISOString() });
@@ -1077,7 +1103,7 @@ const ACT = {
     try { const em = await sendItems(items, prop, S.pend.manual); toast(`Email envoyé à ${em.to}.`); closeModal(); refresh(); } catch (e) { msg.className = 'sm kotxt'; msg.textContent = e && e.code === 'no_email' ? 'Ce propriétaire n\'a pas d\'email.' : mcpMsg(e); el.disabled = false; } },
   'copy-mail': () => { const items = pendItems(); if (!items.length) return; const em = buildEmail(items, S.prop.get(S.pend.propId) || items[0].prop); navigator.clipboard.writeText(`À : ${em.to}\nObjet : ${em.subject}\n\n${em.body}`).then(() => toast('Email copié.'), () => toast('Copie impossible : sélectionnez le texte à la main.', 'ko')); },
   'mark-sent': async () => { const items = pendItems(); if (!items.length) return; const prop = S.prop.get(S.pend.propId) || items[0].prop; await recordSent(items, S.pend.manual, prop && prop.email || ''); toast('Relance notée comme envoyée.'); closeModal(); },
-  'tpl-reset': () => confirmBox('Revenir au modèle d\'origine ?', 'L\'objet, le message et les deux phrases reprendront leur texte d\'origine.', 'Rétablir', () => saveSettings({ sujet: DEF.sujet, corps: DEF.corps, phraseRelance: DEF.phraseRelance, phraseEcheance: DEF.phraseEcheance })),
+  'tpl-reset': () => confirmBox('Revenir au modèle d\'origine ?', 'L\'objet, le message et les deux phrases reprendront leur texte d\'origine.', 'Rétablir', () => saveSettings({ sujet: DEF.sujet, corps: DEF.corps, sujetRelance: DEF.sujetRelance, corpsRelance: DEF.corpsRelance, sujetSevere: DEF.sujetSevere, corpsSevere: DEF.corpsSevere })),
   'smtp-test': async () => { const m = window.__smtp || {}; if (!m.configured) { toast("Enregistrez d'abord la messagerie.", 'ko'); return; } toast('Envoi du test…'); const r = await window.regulocNative.send({ to: m.from || m.user, subject: "Test Régul'Loc", body: "Si vous lisez ce message, Régul'Loc peut envoyer les relances." }); toast(r.ok ? `Email de test envoyé à ${m.from || m.user}.` : 'Échec : ' + (r.message || 'envoi impossible'), r.ok ? '' : 'ko'); },
   'flow-lot': el => lotForm(null, el.dataset.imm, el.dataset.prop, true),
   'flow-prop': el => propForm(null, true, el.dataset.imm),
@@ -1175,9 +1201,7 @@ const FORMS = {
   'doc-add'(fd, form) { const v = curDos(); const l = fd.get('label').trim(); if (!v || !l) return; const docs = clone(v.docs); docs.push({ id: hash(l + Date.now()), label: l, statut: 'manquant' }); saveDos(v, { docs }).then(() => drawDossier()); },
   appel(fd, form) { const v = curDos(); if (!v) return; const rel = clone(v.relances); rel.push({ date: TODAY(), at: new Date().toISOString(), type: 'appel', note: fd.get('note').trim() }); saveDos(v, { relances: rel }).then(() => drawDossier()); },
   scenario(fd, form) {
-    const o = [0, +fd.get('o1'), +fd.get('o2'), +fd.get('o3')];
-    if (!(o[1] < o[2] && o[2] < o[3])) return formErr(form, 'Les relances doivent être de plus en plus éloignées (relance 1 < relance 2 < relance 3).');
-    saveSettings({ delai: +fd.get('delai'), offsets: o, echeanceJours: +fd.get('ech'), pauseAppel: +fd.get('pause'), sujet: fd.get('sujet'), corps: fd.get('corps'), phraseRelance: fd.get('pr'), phraseEcheance: fd.get('pe') }).then(ok => ok && toast('Scénario enregistré.'));
+    saveSettings({ delai: +fd.get('delai'), relanceJours: +fd.get('rj'), severeMois: +fd.get('sm'), pauseAppel: +fd.get('pause'), sujet: fd.get('sujet'), corps: fd.get('corps'), sujetRelance: fd.get('sujetR'), corpsRelance: fd.get('corpsR'), sujetSevere: fd.get('sujetS'), corpsSevere: fd.get('corpsS') }).then(ok => ok && toast('Scénario enregistré.'));
   },
   async smtp(fd, form) { const v = Object.fromEntries(fd.entries()); window.__smtp = await window.regulocNative.smtpSet(v); S.gmail = 'ok'; S.autoBlocked = false; toast('Messagerie enregistrée.'); refresh(); maybeAuto(); },
   agence(fd) { saveSettings({ agence: fd.get('agence').trim(), signature: fd.get('signature') }).then(ok => ok && toast('Paramètres enregistrés.')); }
@@ -1204,7 +1228,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 14;
+const APP_VERSION = 15;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
