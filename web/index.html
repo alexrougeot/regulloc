@@ -152,6 +152,7 @@ body{background:linear-gradient(180deg,var(--bg),light-dark(#E6ECF8,#0C1118)) fi
 .pbar{height:8px;border-radius:99px;background:light-dark(#E4E9F4,#243044);overflow:hidden}.pbar i{display:block;height:100%;background:var(--c);border-radius:99px}
 .pc3 .pt{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-top:4px}
 .dcs{display:flex;flex-wrap:wrap;gap:6px}.dc{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600}.dc.ok{background:var(--okb);color:var(--okf)}.dc.ko{background:var(--wab);color:var(--waf)}.dc.in{background:var(--inb);color:var(--inf)}
+.eau{display:flex;flex-direction:column;gap:6px;background:#e8f4ff;border:1px solid #b9dcff;border-radius:10px;padding:8px 10px}.eau.ok{flex-direction:row;align-items:center;justify-content:space-between;background:#e7f7ec;border-color:#b6e2c4}.eau .et{font-size:13px;font-weight:600}.eau .ea{display:flex;gap:6px;flex-wrap:wrap}.eau .btn.sm{padding:5px 10px;font-size:12.5px}
 .pc3 .acts{display:flex;gap:8px;margin-top:auto;align-items:center}.pc3 .acts .btn.pri{flex:1}
 .imm2{margin:0 0 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden;box-shadow:0 1px 2px #1018280d,0 8px 22px #1018280d}
 .imm2>summary{list-style:none;cursor:pointer;display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:16px 18px;background:linear-gradient(90deg,var(--c,#1570EF)18,transparent 60%);border-left:8px solid var(--c,#1570EF)}
@@ -243,7 +244,7 @@ const DEF_DOCS = {
   maison: [{ k: 'tf' }]
 };
 const CLOTURES = [['12-31', '31/12'], ['03-31', '31/03'], ['06-30', '30/06'], ['09-30', '30/09']];
-const SOURCES = ['Propriétaire', 'Extranet syndic', 'Syndic', 'Autre'];
+const SOURCES = ['Propriétaire', 'Locataire', 'Extranet syndic', 'Syndic', 'Saisi par la gestion', 'Autre'];
 const OLD_CORPS = "Bonjour [PROPRIETAIRE],\n\nPour réaliser la régularisation annuelle des charges de votre locataire, il nous manque encore les documents suivants :\n\n[LISTE]\n\nVous pouvez nous les envoyer simplement en réponse à cet email.\n\n[ETAPE]\n\nMerci par avance,\n\n[SIGNATURE]";
 const DEF = {
   agence: 'Gestimmloc', signature: "Alex ROUGEOT\nResponsable du service Gestion\n+33 (0)6 36 11 56 63\ngestion@gestimmloc.fr", mode: 'auto', delai: 10, offsets: [0, 10, 20, 30], echeanceJours: 31, pauseAppel: 7,
@@ -405,7 +406,7 @@ const IC = {
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
 };
 const dot = d => d.statut === 'recu' ? `<span class="dot ok">${IC.ok}</span>` : `<span class="dot ko">${IC.ko}</span>`;
-const docNote = d => d.statut === 'recu' ? `Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : d.interne ? 'À importer depuis Gestimmloc (rien à demander au propriétaire)' : d.locataire ? 'À demander au locataire (photo du compteur)' : 'À demander';
+const docNote = d => d.statut === 'recu' ? `${d.conso ? 'Conso ' + d.conso + ' m³ · ' : ''}Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : d.interne ? 'À importer depuis Gestimmloc (rien à demander au propriétaire)' : d.locataire ? 'À demander au locataire (photo du compteur)' : 'À demander';
 const sw = c => `<span class="sw" style="background:${c}"></span>`;
 const COL = { regul: '#12B76A', pret: '#2E90FA', manq: '#F79009', ag: '#8B5CF6' };
 
@@ -519,6 +520,21 @@ function vTableau() {
 }
 
 /* ---------- vue : cartes ---------- */
+function eauBlock(v) {
+  const d = v.docs.find(x => x.id === 'compteur_eau'); if (!d) return '';
+  const k = esc(v.key);
+  if (d.statut === 'recu') return `<div class="eau ok"><span class="et">💧 Eau : ${d.conso != null && d.conso !== '' ? '<b>' + esc(d.conso) + ' m³</b>' : 'photo reçue'}${d.fileId ? ` · <a href="/_blob/${encodeURIComponent(d.fileId)}" target="_blank" rel="noopener">voir la photo</a>` : ''}</span><button class="btn sm ghost" data-act="eau-conso" data-k="${k}">Modifier</button></div>`;
+  const asked = (v.relances || []).some(r => r.type === 'loc');
+  return `<div class="eau"><span class="et">💧 Compteur d'eau ${asked ? '· demandé' : 'à obtenir'}</span><div class="ea">${v.lot.email ? `<button class="btn sm" data-act="loc-mail" data-k="${k}">${asked ? 'Relancer' : 'Demander'}</button>` : ''}${S.assets ? `<label class="btn sm">Photo reçue<input type="file" class="sr" accept="image/*,application/pdf" data-eaufile="${k}"></label>` : ''}<button class="btn sm" data-act="eau-conso" data-k="${k}">Saisir la conso</button></div></div>`;
+}
+function updDocK(k, id, fn) { const v = viewByKey(k); if (!v) return Promise.resolve(); const docs = clone(v.docs); const d = docs.find(x => x.id === id); if (!d) return Promise.resolve(); fn(d, docs); return saveDos(v, { docs }).then(() => { if (S.modal === 'dossier') drawDossier(); }); }
+function openEauConso(k) {
+  const v = viewByKey(k); if (!v) return; const d = v.docs.find(x => x.id === 'compteur_eau') || {}; S.eauK = k;
+  openModal(`<h2 id="dlg-t">Compteur d'eau — ${esc(v.lot.locataire)}</h2><p class="sm mut">${esc(v.lot.ref)} · ${esc(v.imm.nom)}. Saisissez la consommation de l'exercice (en m³).</p>
+  <label class="f">Consommation (m³)<input id="eau-val" inputmode="decimal" value="${esc(d.conso != null ? d.conso : '')}" placeholder="ex. 84"></label>
+  <label class="f">Relevé du<input id="eau-date" type="date" value="${esc(d.date || TODAY())}"></label>
+  <div class="acts"><button class="btn pri" data-act="eau-save">Enregistrer</button>${d.statut === 'recu' ? '<button class="btn" data-act="eau-reset">Remettre à demander</button>' : ''}<button class="btn ghost" data-act="close">Annuler</button></div>`, 'eau');
+}
 function card(v) {
   const n = v.lot, can = v.prop && v.prop.email, tot = v.docs.length, got = v.docs.filter(d => d.statut === 'recu').length, pct = tot ? Math.round(got / tot * 100) : 100;
   const short = d => d.label.replace(/\s*\(.*?\)\s*/g, ' ').replace(/\s+/g, ' ').trim();
@@ -528,6 +544,7 @@ function card(v) {
   <div class="row" style="gap:6px">${statPill(v)}</div>
   <div><div class="pbar" role="img" aria-label="${got} documents reçus sur ${tot}"><i style="width:${pct}%"></i></div><div class="pt"><span>${got} / ${tot} documents reçus</span><span>${v.prop ? esc(v.prop.nom) : 'Bailleur non renseigné'}</span></div></div>
   <div class="dcs">${v.docs.map(d => `<span class="dc ${d.statut === 'recu' ? 'ok' : d.interne || d.locataire ? 'in' : 'ko'}" title="${esc(docNote(d))}">${d.statut === 'recu' ? '✓' : d.interne ? '⌂' : d.locataire ? '☺' : '○'} ${esc(short(d))}</span>`).join('')}</div>
+  ${eauBlock(v)}
   ${v.flags.length ? `<div class="row" style="gap:6px">${v.flags.map(f => pill(f[0], f[1])).join('')}</div>` : ''}
   <div class="acts">${main}${det}<button class="ib" data-act="fiche" data-id="${esc(v.lot.id)}" aria-label="Fiche et historique" title="Fiche et historique">${IC.fiche}</button></div></article>`;
 }
@@ -1226,6 +1243,9 @@ const ACT = {
   'piece-del': el => { const b = S.baux.get(el.dataset.id); if (!b) return; const q = (b.pieces || []).find(x => x.pid === el.dataset.p); if (!q) return; confirmBox('Supprimer ce document ?', `« ${q.name} » sera supprimé de la fiche.`, 'Supprimer', () => { saveColl('baux', S.baux, { ...b, pieces: b.pieces.filter(x => x.pid !== q.pid) }); if (S.assets) S.assets.delete(q.fileId).catch(() => { }); openFiche(b.id); }); },
   'dem-again': el => { S.dem.again = S.dem.again || new Set(); el.dataset.keys.split(',').forEach(k => S.dem.again.add(k)); refresh(); },
   'loc-mail': el => openLocMail(el.dataset.k),
+  'eau-conso': el => openEauConso(el.dataset.k),
+  'eau-save': async () => { const k = S.eauK, val = ($('#eau-val').value || '').replace(',', '.').trim(), dt = $('#eau-date').value || TODAY(); if (val === '' || isNaN(+val)) { toast('Entrez un nombre (m³).', 'ko'); return; } await updDocK(k, 'compteur_eau', d => { d.statut = 'recu'; d.date = dt; d.conso = String(+val); d.source = 'Saisi par la gestion'; }); closeModal(); toast('Consommation d\'eau enregistrée.'); },
+  'eau-reset': async () => { await updDocK(S.eauK, 'compteur_eau', d => { d.statut = 'manquant'; delete d.date; delete d.source; delete d.conso; }); closeModal(); },
   'loc-send': async el => { const v = viewByKey(S.locK); if (!v) return closeModal(); const em = applyEdit(buildLocMail(v), edVal()), msg = $('#send-msg'); el.disabled = true; msg.textContent = 'Envoi en cours…';
     try { await S.mcp.callTool('Gmail', 'send_message', { to: [em.to], subject: em.subject, body: em.body, html: em.html, signature: true }); await locRecord(v, em.to); toast(`Email envoyé à ${em.to}.`); closeModal(); refresh(); } catch (e) { msg.className = 'sm kotxt'; msg.textContent = mcpMsg(e); el.disabled = false; } },
   'loc-mark': async () => { const v = viewByKey(S.locK); if (!v) return closeModal(); await locRecord(v, v.lot.email || ''); toast('Demande notée comme envoyée.'); closeModal(); },
@@ -1284,6 +1304,8 @@ document.addEventListener('change', async e => {
   if (el.dataset.pfile && el.files.length) { const id = el.dataset.pfile, b = S.baux.get(id); if (!b) return; const pieces = [...(b.pieces || [])]; let n = 0; toast('Envoi des fichiers…');
     for (const f of el.files) { if (f.size > 20 * 1024 * 1024) { toast(f.name + ' : fichier trop lourd (20 Mo maximum).', 'ko'); continue; } try { const r = await S.assets.upload(f); pieces.push({ pid: uid(), fileId: r.id, name: f.name, date: TODAY() }); n++; } catch (err) { toast(f.name + ' n\'a pas pu être enregistré.', 'ko'); } }
     if (n) { await saveColl('baux', S.baux, { ...b, pieces }); toast(`${n} document${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} à la fiche.`); openFiche(id); } return; }
+  if (el.dataset.eaufile && el.files[0]) { const f = el.files[0], k = el.dataset.eaufile; if (f.size > 20 * 1024 * 1024) { toast('Fichier trop lourd (20 Mo maximum).', 'ko'); return; } toast('Envoi de la photo…');
+    try { const r = await S.assets.upload(f); await updDocK(k, 'compteur_eau', d => { d.statut = 'recu'; d.date = TODAY(); d.source = 'Locataire'; d.fileId = r.id; d.fileName = f.name; }); toast('Photo du compteur enregistrée.'); } catch (err) { toast('La photo n\'a pas pu être enregistrée.', 'ko'); } return; }
   if (el.dataset.dfile && el.files[0]) { const f = el.files[0], id = el.dataset.dfile; if (f.size > 20 * 1024 * 1024) { toast('Fichier trop lourd (20 Mo maximum).', 'ko'); return; } toast('Envoi du fichier…');
     try { const r = await S.assets.upload(f); updDoc(id, d => { d.fileId = r.id; d.fileName = f.name; }); toast('Fichier joint au dossier.'); } catch (err) { toast('Le fichier n\'a pas pu être enregistré.', 'ko'); } return; }
   if (el.dataset.csvfile && el.files[0]) { try { startImport(await readImportFile(el.files[0])); } catch (err) { toast('Ce fichier ne peut pas être lu. Enregistrez-le en .xlsx ou .csv puis réessayez.', 'ko'); } return; }
@@ -1384,7 +1406,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 25;
+const APP_VERSION = 26;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
