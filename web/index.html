@@ -153,6 +153,7 @@ body{background:linear-gradient(180deg,var(--bg),light-dark(#E6ECF8,#0C1118)) fi
 .pc3 .pt{display:flex;justify-content:space-between;font-size:12.5px;color:var(--mut);margin-top:4px}
 .dcs{display:flex;flex-wrap:wrap;gap:6px}.dc{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:99px;font-size:12px;font-weight:600}.dc.ok{background:var(--okb);color:var(--okf)}.dc.ko{background:var(--wab);color:var(--waf)}.dc.in{background:var(--inb);color:var(--inf)}
 .card.regok{background:#e7f7ec;border:1px solid #b6e2c4;border-left:5px solid #1f9d55}.card.regok summary b{color:#14663a}
+.eau.off{background:none;border:1px dashed #b9dcff;padding:4px 8px}
 .eau{display:flex;flex-direction:column;gap:6px;background:#e8f4ff;border:1px solid #b9dcff;border-radius:10px;padding:8px 10px}.eau.ok{flex-direction:row;align-items:center;justify-content:space-between;background:#e7f7ec;border-color:#b6e2c4}.eau .et{font-size:13px;font-weight:600}.eau .ea{display:flex;gap:6px;flex-wrap:wrap}.eau .btn.sm{padding:5px 10px;font-size:12.5px}
 .pc3 .acts{display:flex;gap:8px;margin-top:auto;align-items:center}.pc3 .acts .btn.pri{flex:1}
 .imm2{margin:0 0 16px;border-radius:18px;background:var(--card);border:1px solid var(--line);overflow:hidden;box-shadow:0 1px 2px #1018280d,0 8px 22px #1018280d}
@@ -411,7 +412,7 @@ const IC = {
   x: '<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M18 6 6 18M6 6l12 12"/></svg>'
 };
 const dot = d => d.statut === 'recu' ? `<span class="dot ok">${IC.ok}</span>` : `<span class="dot ko">${IC.ko}</span>`;
-const docNote = d => d.statut === 'recu' ? `${d.conso ? 'Conso ' + d.conso + ' m³ · ' : ''}Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : d.interne ? 'À importer depuis Gestimmloc (rien à demander au propriétaire)' : d.locataire ? 'À demander au locataire (photo du compteur)' : 'À demander';
+const docNote = d => d.statut === 'recu' ? `${d.conso ? 'Conso ' + d.conso + ' m³' + ((d.cpts || []).length > 1 ? ' (' + d.cpts.length + ' compteurs)' : '') + ' · ' : ''}Reçu${d.date ? ' le ' + fr(d.date) : ''}${d.source ? ' · ' + d.source : ''}` : d.interne ? 'À importer depuis Gestimmloc (rien à demander au propriétaire)' : d.locataire ? 'À demander au locataire (photo du compteur)' : 'À demander';
 const sw = c => `<span class="sw" style="background:${c}"></span>`;
 const COL = { regul: '#12B76A', pret: '#2E90FA', manq: '#F79009', ag: '#8B5CF6' };
 
@@ -525,20 +526,34 @@ function vTableau() {
 }
 
 /* ---------- vue : cartes ---------- */
+const eauTxt = d => { const c = d.cpts || []; if (!c.length) return d.conso ? d.conso + ' m³' : 'photo reçue'; return c.map(x => `${x.nom || 'Compteur'} : ${x.conso !== undefined && x.conso !== '' ? x.conso + ' m³' : x.fileId ? 'photo' : '?'}`).join(' · '); };
+const cptDone = x => (x.conso !== undefined && x.conso !== '') || !!x.fileId;
 function eauBlock(v) {
-  const d = v.docs.find(x => x.id === 'compteur_eau'); if (!d) return '';
+  const d = v.docs.find(x => x.id === 'compteur_eau');
   const k = esc(v.key);
-  if (d.statut === 'recu') return `<div class="eau ok"><span class="et">💧 Eau : ${d.conso != null && d.conso !== '' ? '<b>' + esc(d.conso) + ' m³</b>' : 'photo reçue'}${d.fileId ? ` · <a href="/_blob/${encodeURIComponent(d.fileId)}" target="_blank" rel="noopener">voir la photo</a>` : ''}</span><button class="btn sm ghost" data-act="eau-conso" data-k="${k}">Modifier</button></div>`;
+  if (!d) return v.lot.locataire ? `<div class="eau off"><button class="btn sm ghost" data-act="eau-on" data-id="${esc(v.lot.id)}" title="Active la demande de relevé de compteur d'eau pour ce locataire">💧 L'eau est dans ses charges</button></div>` : '';
+  const c = d.cpts || [], nd = c.filter(cptDone).length;
+  if (d.statut === 'recu') return `<div class="eau ok"><span class="et">💧 ${esc(eauTxt(d))}${!c.length && d.fileId ? ` · <a href="/_blob/${encodeURIComponent(d.fileId)}" target="_blank" rel="noopener">voir la photo</a>` : ''}</span><button class="btn sm ghost" data-act="eau-conso" data-k="${k}">Modifier</button></div>`;
   const asked = (v.relances || []).some(r => r.type === 'loc');
-  return `<div class="eau"><span class="et">💧 Compteur d'eau ${asked ? '· demandé' : 'à obtenir'}</span><div class="ea">${v.lot.email ? `<button class="btn sm" data-act="loc-mail" data-k="${k}">${asked ? 'Relancer' : 'Demander'}</button>` : ''}${S.assets ? `<label class="btn sm">Photo reçue<input type="file" class="sr" accept="image/*,application/pdf" data-eaufile="${k}"></label>` : ''}<button class="btn sm" data-act="eau-conso" data-k="${k}">Saisir la conso</button></div></div>`;
+  return `<div class="eau"><span class="et">💧 Compteur d'eau ${c.length > 1 || nd ? `· ${nd}/${c.length || 1} relevé${(c.length || 1) > 1 ? 's' : ''}` : asked ? '· demandé' : 'à obtenir'}</span><div class="ea">${v.lot.email ? `<button class="btn sm" data-act="loc-mail" data-k="${k}">${asked ? 'Relancer' : 'Demander'}</button>` : ''}<button class="btn sm pri" data-act="eau-conso" data-k="${k}">Relevés (photo / conso)</button></div></div>`;
 }
 function updDocK(k, id, fn) { const v = viewByKey(k); if (!v) return Promise.resolve(); const docs = clone(v.docs); const d = docs.find(x => x.id === id); if (!d) return Promise.resolve(); fn(d, docs); return saveDos(v, { docs }).then(() => { if (S.modal === 'dossier') drawDossier(); }); }
+function eauSync() { if (!S.eauD) return; document.querySelectorAll('[data-eaun]').forEach(i => { S.eauD.c[+i.dataset.eaun].nom = i.value; }); document.querySelectorAll('[data-eauc]').forEach(i => { const v = i.value.replace(',', '.').trim(); S.eauD.c[+i.dataset.eauc].conso = v; }); const dt = $('#eau-date'); if (dt) S.eauD.date = dt.value; }
+function drawEau() {
+  const v = viewByKey(S.eauK); if (!v) return; const E = S.eauD;
+  openModal(`<h2 id="dlg-t">Compteurs d'eau — ${esc(v.lot.locataire)}</h2><p class="sm mut">${esc(v.lot.ref)} · ${esc(v.imm.nom)}. Un relevé par compteur : saisissez la consommation (m³) et/ou joignez la photo.</p>
+  ${E.c.map((x, i) => `<div class="drow" style="align-items:flex-end;gap:8px;flex-wrap:wrap"><label class="f" style="flex:1 1 150px;margin:0">Compteur<input data-eaun="${i}" value="${esc(x.nom || '')}" placeholder="ex. Cuisine"></label>
+  <label class="f" style="flex:0 0 120px;margin:0">Conso (m³)<input data-eauc="${i}" inputmode="decimal" value="${esc(x.conso !== undefined ? x.conso : '')}" placeholder="ex. 84"></label>
+  ${x.fileId ? `<a class="btn sm" href="/_blob/${encodeURIComponent(x.fileId)}" target="_blank" rel="noopener">Photo ✓</a><button class="btn sm ghost" data-act="eau-unfile" data-i="${i}">Retirer</button>` : S.assets ? `<label class="btn sm">Joindre la photo<input type="file" class="sr" accept="image/*,application/pdf" data-eaucfile="${i}"></label>` : ''}
+  ${E.c.length > 1 ? `<button class="ib" data-act="eau-del" data-i="${i}" aria-label="Retirer ce compteur">${IC.del}</button>` : ''}</div>`).join('')}
+  <div class="row" style="margin-top:8px"><button class="btn sm" data-act="eau-add">+ Ajouter un compteur</button><label class="f" style="margin:0 0 0 auto">Relevé du<input id="eau-date" type="date" value="${esc(E.date || TODAY())}"></label></div>
+  <p class="xs mut">Le dossier passe en « reçu » quand chaque compteur a une consommation ou une photo.</p>
+  <div class="acts"><button class="btn pri" data-act="eau-save">Enregistrer</button>${E.had ? '<button class="btn" data-act="eau-reset">Remettre à demander</button>' : ''}<button class="btn ghost" data-act="close">Annuler</button></div>`, 'eau');
+}
 function openEauConso(k) {
   const v = viewByKey(k); if (!v) return; const d = v.docs.find(x => x.id === 'compteur_eau') || {}; S.eauK = k;
-  openModal(`<h2 id="dlg-t">Compteur d'eau — ${esc(v.lot.locataire)}</h2><p class="sm mut">${esc(v.lot.ref)} · ${esc(v.imm.nom)}. Saisissez la consommation de l'exercice (en m³).</p>
-  <label class="f">Consommation (m³)<input id="eau-val" inputmode="decimal" value="${esc(d.conso != null ? d.conso : '')}" placeholder="ex. 84"></label>
-  <label class="f">Relevé du<input id="eau-date" type="date" value="${esc(d.date || TODAY())}"></label>
-  <div class="acts"><button class="btn pri" data-act="eau-save">Enregistrer</button>${d.statut === 'recu' ? '<button class="btn" data-act="eau-reset">Remettre à demander</button>' : ''}<button class="btn ghost" data-act="close">Annuler</button></div>`, 'eau');
+  let c = clone(d.cpts || []); if (!c.length) c = [{ id: uid(), nom: 'Compteur 1', ...(d.conso ? { conso: d.conso } : {}), ...(d.fileId ? { fileId: d.fileId, fileName: d.fileName } : {}) }];
+  S.eauD = { c, date: d.date || TODAY(), had: d.statut === 'recu' || (d.cpts || []).some(cptDone) }; drawEau();
 }
 function card(v) {
   const n = v.lot, can = v.prop && v.prop.email, tot = v.docs.length, got = v.docs.filter(d => d.statut === 'recu').length, pct = tot ? Math.round(got / tot * 100) : 100;
@@ -793,7 +808,7 @@ function drawDossier(first) {
   ${v.docs.map(d => `<div class="drow"><div class="dl">${dot(d)}<div><b class="sm">${esc(d.label)}</b><small class="xs ${d.statut === 'recu' ? 'mut' : 'kotxt'}" style="display:block">${esc(docNote(d))}</small></div></div><div class="dc">
   ${d.statut === 'recu' ? `<input type="date" aria-label="Date de réception" data-dfield="date" data-d="${esc(d.id)}" value="${esc(d.date || '')}"><select aria-label="Reçu de" data-dfield="source" data-d="${esc(d.id)}"><option value="">Reçu de…</option>${SOURCES.map(x => `<option ${d.source === x ? 'selected' : ''}>${x}</option>`).join('')}</select>
   ${d.fileId ? `<a class="btn sm" href="/_blob/${encodeURIComponent(d.fileId)}" target="_blank" rel="noopener">Voir ${esc(d.fileName || 'le fichier')}</a><button class="btn sm ghost" data-act="doc-unfile" data-d="${esc(d.id)}">Retirer le fichier</button>` : S.assets ? `<label class="btn sm">Joindre le fichier<input type="file" class="sr" data-dfile="${esc(d.id)}" accept="application/pdf,image/*"></label>` : ''}` : ''}
-  <button class="btn sm ${d.statut === 'recu' ? '' : 'pri'}" data-act="doc-toggle" data-d="${esc(d.id)}">${d.statut === 'recu' ? 'Remettre à demander' : 'Marquer reçu'}</button><button class="ib" data-act="doc-del" data-d="${esc(d.id)}" aria-label="Retirer ${esc(d.label)} de la liste">${IC.del}</button></div></div>`).join('')}
+  ${d.id === 'compteur_eau' ? `<button class="btn sm pri" data-act="eau-conso" data-k="${esc(v.key)}">Relevés (photo / conso)</button>` : ''}<button class="btn sm ${d.statut === 'recu' ? '' : 'pri'}" data-act="doc-toggle" data-d="${esc(d.id)}">${d.statut === 'recu' ? 'Remettre à demander' : 'Marquer reçu'}</button><button class="ib" data-act="doc-del" data-d="${esc(d.id)}" aria-label="Retirer ${esc(d.label)} de la liste">${IC.del}</button></div></div>`).join('')}
   <form data-form="doc-add" class="row" style="margin-top:12px"><input name="label" placeholder="Ajouter un document (ex. relevé de chauffage)" aria-label="Nouveau document" required style="flex:1 1 280px"><button class="btn sm">Ajouter</button></form>
   </section>
   <div class="cols">
@@ -1249,8 +1264,14 @@ const ACT = {
   'dem-again': el => { S.dem.again = S.dem.again || new Set(); el.dataset.keys.split(',').forEach(k => S.dem.again.add(k)); refresh(); },
   'loc-mail': el => openLocMail(el.dataset.k),
   'eau-conso': el => openEauConso(el.dataset.k),
-  'eau-save': async () => { const k = S.eauK, val = ($('#eau-val').value || '').replace(',', '.').trim(), dt = $('#eau-date').value || TODAY(); if (val === '' || isNaN(+val)) { toast('Entrez un nombre (m³).', 'ko'); return; } await updDocK(k, 'compteur_eau', d => { d.statut = 'recu'; d.date = dt; d.conso = String(+val); d.source = 'Saisi par la gestion'; }); closeModal(); toast('Consommation d\'eau enregistrée.'); },
-  'eau-reset': async () => { await updDocK(S.eauK, 'compteur_eau', d => { d.statut = 'manquant'; delete d.date; delete d.source; delete d.conso; }); closeModal(); },
+  'eau-save': async () => { eauSync(); const k = S.eauK, E = S.eauD; const bad = E.c.find(x => x.conso !== undefined && x.conso !== '' && isNaN(+x.conso)); if (bad) { toast('La consommation doit être un nombre (m³).', 'ko'); return; }
+    await updDocK(k, 'compteur_eau', d => { d.cpts = E.c.map(x => ({ ...x, nom: (x.nom || '').trim() || 'Compteur', conso: x.conso === undefined || x.conso === '' ? undefined : String(+x.conso) })); const all = d.cpts.length && d.cpts.every(cptDone); d.statut = all ? 'recu' : 'manquant'; if (all) { d.date = E.date || TODAY(); d.source = 'Relevé locataire'; const t = d.cpts.filter(x => x.conso !== undefined); d.conso = t.length === d.cpts.length ? String(Math.round(t.reduce((a, x) => a + +x.conso, 0) * 100) / 100) : ''; } else { delete d.date; delete d.source; delete d.conso; } });
+    S.eauD = null; closeModal(); toast('Relevés enregistrés.'); },
+  'eau-add': () => { eauSync(); S.eauD.c.push({ id: uid(), nom: 'Compteur ' + (S.eauD.c.length + 1) }); drawEau(); },
+  'eau-del': el => { eauSync(); S.eauD.c.splice(+el.dataset.i, 1); drawEau(); },
+  'eau-unfile': el => { eauSync(); const x = S.eauD.c[+el.dataset.i]; delete x.fileId; delete x.fileName; drawEau(); },
+  'eau-on': async el => { const b = S.baux.get(el.dataset.id); if (!b) return; await saveColl('baux', S.baux, { ...b, eauCharges: true }); toast("Eau ajoutée aux charges : un relevé est maintenant demandé."); },
+  'eau-reset': async () => { await updDocK(S.eauK, 'compteur_eau', d => { d.statut = 'manquant'; d.cpts = []; delete d.date; delete d.source; delete d.conso; delete d.fileId; delete d.fileName; }); S.eauD = null; closeModal(); },
   'loc-send': async el => { const v = viewByKey(S.locK); if (!v) return closeModal(); const em = applyEdit(buildLocMail(v), edVal()), msg = $('#send-msg'); el.disabled = true; msg.textContent = 'Envoi en cours…';
     try { await S.mcp.callTool('Gmail', 'send_message', { to: [em.to], subject: em.subject, body: em.body, html: em.html, signature: true }); await locRecord(v, em.to); toast(`Email envoyé à ${em.to}.`); closeModal(); refresh(); } catch (e) { msg.className = 'sm kotxt'; msg.textContent = mcpMsg(e); el.disabled = false; } },
   'loc-mark': async () => { const v = viewByKey(S.locK); if (!v) return closeModal(); await locRecord(v, v.lot.email || ''); toast('Demande notée comme envoyée.'); closeModal(); },
@@ -1309,8 +1330,8 @@ document.addEventListener('change', async e => {
   if (el.dataset.pfile && el.files.length) { const id = el.dataset.pfile, b = S.baux.get(id); if (!b) return; const pieces = [...(b.pieces || [])]; let n = 0; toast('Envoi des fichiers…');
     for (const f of el.files) { if (f.size > 20 * 1024 * 1024) { toast(f.name + ' : fichier trop lourd (20 Mo maximum).', 'ko'); continue; } try { const r = await S.assets.upload(f); pieces.push({ pid: uid(), fileId: r.id, name: f.name, date: TODAY() }); n++; } catch (err) { toast(f.name + ' n\'a pas pu être enregistré.', 'ko'); } }
     if (n) { await saveColl('baux', S.baux, { ...b, pieces }); toast(`${n} document${n > 1 ? 's' : ''} ajouté${n > 1 ? 's' : ''} à la fiche.`); openFiche(id); } return; }
-  if (el.dataset.eaufile && el.files[0]) { const f = el.files[0], k = el.dataset.eaufile; if (f.size > 20 * 1024 * 1024) { toast('Fichier trop lourd (20 Mo maximum).', 'ko'); return; } toast('Envoi de la photo…');
-    try { const r = await S.assets.upload(f); await updDocK(k, 'compteur_eau', d => { d.statut = 'recu'; d.date = TODAY(); d.source = 'Locataire'; d.fileId = r.id; d.fileName = f.name; }); toast('Photo du compteur enregistrée.'); } catch (err) { toast('La photo n\'a pas pu être enregistrée.', 'ko'); } return; }
+  if (el.dataset.eaucfile && el.files[0]) { const f = el.files[0], i = +el.dataset.eaucfile; if (f.size > 20 * 1024 * 1024) { toast('Fichier trop lourd (20 Mo maximum).', 'ko'); return; } eauSync(); toast('Envoi de la photo…');
+    try { const r = await S.assets.upload(f); S.eauD.c[i].fileId = r.id; S.eauD.c[i].fileName = f.name; drawEau(); toast('Photo jointe.'); } catch (err) { toast('La photo n\'a pas pu être enregistrée.', 'ko'); } return; }
   if (el.dataset.dfile && el.files[0]) { const f = el.files[0], id = el.dataset.dfile; if (f.size > 20 * 1024 * 1024) { toast('Fichier trop lourd (20 Mo maximum).', 'ko'); return; } toast('Envoi du fichier…');
     try { const r = await S.assets.upload(f); updDoc(id, d => { d.fileId = r.id; d.fileName = f.name; }); toast('Fichier joint au dossier.'); } catch (err) { toast('Le fichier n\'a pas pu être enregistré.', 'ko'); } return; }
   if (el.dataset.csvfile && el.files[0]) { try { startImport(await readImportFile(el.files[0])); } catch (err) { toast('Ce fichier ne peut pas être lu. Enregistrez-le en .xlsx ou .csv puis réessayez.', 'ko'); } return; }
@@ -1411,7 +1432,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 28;
+const APP_VERSION = 29;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
