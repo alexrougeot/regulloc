@@ -313,11 +313,15 @@ function makeView(imm, lot, fin, debut, t) {
   v.missing = docs.filter(d => d.statut !== 'recu' && !d.interne && !d.locataire);
   v.missLoc = docs.filter(d => d.statut !== 'recu' && d.locataire);
   v.intern = docs.filter(d => d.statut !== 'recu' && d.interne);
-  v.status = v.regul ? 'regul' : !v.missing.length ? 'pret' : imm.type === 'copro' && (!ag || ag > t) ? 'ag' : 'manquant';
-  if (v.status === 'manquant') { v.j0 = workday(addDays(imm.type === 'copro' ? ag : fin, S.settings.delai)); if (!v.suspendu) v.next = nextRelance(v, t); }
+  const synd3 = imm.type === 'copro' ? subMonths(fin, -3) : '';
+  v.wait = imm.type === 'copro' && (!ag || ag > t) ? 'ag' : imm.type === 'copro' && t < synd3 ? 'syndic' : !v.missing.length && v.intern.length ? 'decompte' : !v.missing.length && v.missLoc.length ? 'eau' : '';
+  v.synd3 = synd3;
+  v.status = v.regul ? 'regul' : v.wait ? 'ag' : !v.missing.length ? 'pret' : 'manquant';
+  if (v.status === 'manquant') { v.j0 = workday(addDays(imm.type === 'copro' ? (ag > synd3 ? ag : synd3) : fin, S.settings.delai)); if (!v.suspendu) v.next = nextRelance(v, t); }
   const f = [], dl = diff(t, v.deadline);
   if (v.status !== 'regul' && dl <= 90) f.push(dl < 0 ? [`Échéance du ${fr(v.deadline)} dépassée`, 'ko'] : [`Échéance ${fr(v.deadline)} · J-${dl}`, 'wa']);
-  if (v.status === 'ag') f.push([ag ? `AG prévue le ${fr(ag)}` : "Date d'AG à renseigner", 'in']);
+  if (v.wait === 'ag') f.push([ag ? `AG prévue le ${fr(ag)}` : "Date d'AG à renseigner", 'in']);
+  if (v.wait === 'syndic') f.push([`Comptes du syndic attendus (pas avant le ${fr(synd3)})`, 'in']);
   if (lot.entree && lot.entree > debut) f.push([`Entré le ${fr(lot.entree)} · prorata`, 'in']);
   if (lot.sortie && lot.sortie <= fin) f.push([`Sorti le ${fr(lot.sortie)}` + (lot.sortie < fin ? ' · prorata' : '') + (lot.adresse2 ? ' · nouvelle adresse connue' : ''), 'in']);
   if (v.status === 'manquant' && !(prop && prop.email)) f.push(['Email du propriétaire manquant', 'ko']);
@@ -360,7 +364,7 @@ function groups(V, horizon) {
 function footer(v) {
   if (v.status === 'regul') return `Régularisé le ${fr(v.regul.date)}`;
   if (v.status === 'pret') { const d = v.docs.map(x => x.date || '').sort().pop(); return d ? `Dossier complet depuis le ${fr(d)}` : 'Dossier complet'; }
-  if (v.status === 'ag') return "En attente de l'AG ou des comptes du syndic";
+  if (v.status === 'ag') return { ag: "En attente de l'AG et des comptes du syndic", syndic: `Comptes du syndic pas attendus avant le ${fr(v.synd3)}`, decompte: 'Dossier complet : il manque le décompte Gestimmloc à importer', eau: "Dossier complet : il manque le relevé du compteur d'eau" }[v.wait] || "En attente des comptes du syndic";
   const last = v.relances.filter(r => !['appel', 'loc'].includes(r.type)).slice(-1)[0];
   let s = last ? `${relLabel(last)} envoyée le ${fr(last.date)}` : 'Aucune demande envoyée';
   if (v.suspendu) return s + ' · relances suspendues';
@@ -393,7 +397,7 @@ function saveSettings(patch) { const s = { ...S.settings, ...patch }; S.settings
 const pill = (t, c) => `<span class="pill ${c}">${esc(t)}</span>`;
 function statPill(v) {
   if (v.status === 'manquant') return pill(v.missing.length === 1 ? '1 document à demander' : `${v.missing.length} documents à demander`, 'ko');
-  return pill({ pret: 'Prêt à réguler', ag: "En attente de l'AG", regul: 'Régularisé' }[v.status], { pret: 'ok', ag: 'in', regul: 'ne' }[v.status]);
+  return pill({ pret: 'Prêt à réguler', ag: { ag: "En attente de l'AG", syndic: 'En attente du syndic', decompte: 'Décompte à importer', eau: "Compteur d'eau" }[v.wait] || "En attente", regul: 'Régularisé' }[v.status], { pret: 'ok', ag: 'in', regul: 'ne' }[v.status]);
 }
 const IC = {
   ok: '<svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" role="img" aria-label="Reçu"><path d="M20 6 9 17l-5-5"/></svg>',
@@ -556,7 +560,7 @@ function vCartes() {
   const q = f.q.trim().toLowerCase();
   const L = V.filter(v => (f.st === 'actifs' ? v.status !== 'regul' : v.status === f.st) && (!f.fin || v.fin === f.fin) && (!f.imm || v.imm.id === f.imm) && (!q || [v.lot.locataire, v.lot.ref, v.imm.nom, v.prop && v.prop.nom].join(' ').toLowerCase().includes(q)))
     .sort((a, b) => a.deadline.localeCompare(b.deadline) || ({ manquant: 0, pret: 1, ag: 2, regul: 3 }[a.status] - { manquant: 0, pret: 1, ag: 2, regul: 3 }[b.status]) || a.imm.nom.localeCompare(b.imm.nom) || a.lot.ref.localeCompare(b.lot.ref, 'fr', { numeric: true }));
-  const chips = [['actifs', 'À traiter'], ['pret', 'Prêts à réguler'], ['manquant', 'Documents manquants'], ['ag', "En attente d'AG"], ['regul', 'Régularisés']];
+  const chips = [['actifs', 'À traiter'], ['pret', 'Prêts à réguler'], ['manquant', 'Documents manquants'], ['ag', "En attente (AG, syndic…)"], ['regul', 'Régularisés']];
   return `<div class="head"><div><h1>Cartes locataires</h1><p class="sub">${cnt('actifs')} locataire${cnt('actifs') > 1 ? 's' : ''} à traiter · ${cnt('regul')} déjà régularisé${cnt('regul') > 1 ? 's' : ''}</p></div>${S.dl ? `<button class="btn" data-act="export-cartes">Exporter la liste (CSV)</button>` : ''}</div>
     <div class="row" style="justify-content:space-between">
   <div class="chips" role="group" aria-label="Filtrer par état">${chips.map(([k, l]) => `<button class="chip" data-act="fst" data-v="${k}" aria-pressed="${f.st === k}">${l}<i>${cnt(k)}</i></button>`).join('')}</div>
@@ -1406,7 +1410,7 @@ function drawIcon() {
 const use = n => (window.claude && typeof window.claude.use === 'function') ? window.claude.use(n).catch(() => null) : Promise.resolve(null);
 route();
 S.inApp = true;
-const APP_VERSION = 26;
+const APP_VERSION = 27;
 setInterval(async () => { try { const r = await fetch('version.json', { cache: 'no-store' }); const v = (await r.json()).version; if (v > APP_VERSION && !document.getElementById('upd')) { const b = document.createElement('div'); b.id = 'upd'; b.setAttribute('role', 'status'); b.style.cssText = 'position:fixed;top:12px;right:12px;z-index:70;background:#0E3A44;color:#fff;padding:12px 16px;border-radius:12px;display:flex;gap:12px;align-items:center;box-shadow:0 10px 30px rgba(0,0,0,.25);font-size:14px'; b.innerHTML = '<span>Une mise à jour de Régul\'Loc est prête.</span><button class="btn sm" style="background:#F2E040;color:#1B1B10;border:none">Redémarrer</button>'; b.querySelector('button').onclick = () => location.reload(); document.body.appendChild(b); } } catch (e) { } }, 60000);
 (async () => {
   use('mcp').then(m => { S.mcp = m; if (m) m.listTools('Gmail').then(r => { const g = (r.servers || []).find(x => x.server === 'Gmail'); S.gmail = !g || (!(g.tools || []).length && g.authStatus !== 'unknown') ? 'absent' : g.authStatus === 'needs_reauth' ? 'reauth' : 'ok'; refresh(); }).catch(() => { S.gmail = 'inconnu'; }); refresh(); maybeAuto(); });
